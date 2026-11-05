@@ -139,10 +139,17 @@ export function useFreeType(
   // up never counts as practice time. Characters rather than words, because wpm
   // here has to mean the same thing it means on the stats tab (five characters
   // to a word).
-  const startedAt = useRef<number | null>(null);
-  // When the word you're on began: your first keystroke, then each time one
-  // is graded. Its gap is the duration saved with the word.
-  const wordStartedAt = useRef<number | null>(null);
+  //
+  // Paused the same way practice's clock is: `runningSince` is when the clock
+  // last started, null while it's stopped, and `banked` holds the time from
+  // before the last stop. Leaving the tab banks what's run so far and stops
+  // it; your next keystroke back starts it again, so time spent on the stats
+  // tab never counts against your wpm.
+  const runningSince = useRef<number | null>(null);
+  const banked = useRef(0);
+  // The clock's reading when the word you're on began. The difference at
+  // grading is the duration saved with the word, paused time excluded.
+  const wordStartClock = useRef(0);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [chars, setChars] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -182,6 +189,26 @@ export function useFreeType(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, phase, activeRow]);
 
+  /** Total clock time so far, including the stretch that's running now. */
+  function clockMs(now: number) {
+    const running =
+      runningSince.current === null ? 0 : now - runningSince.current;
+    return banked.current + running;
+  }
+
+  /** Started by a keystroke, not by the board appearing, so staring at it for
+   *  ten seconds doesn't cost you wpm. A no-op while already running. */
+  function startClock() {
+    if (runningSince.current === null) runningSince.current = Date.now();
+  }
+
+  /** Called by App on every tab switch, like practice's: banks the time so far
+   *  and stops, so the next keystroke resumes rather than restarts. */
+  function stopClock() {
+    banked.current = clockMs(Date.now());
+    runningSince.current = null;
+  }
+
   /** Whoever clears Free Type clears all of it. A leftover miss count is a word
    *  added on its first mistake next time. */
   function reset() {
@@ -192,8 +219,9 @@ export function useFreeType(
     setCurrent("");
     setMisses({});
     setTypedCount(0);
-    startedAt.current = null;
-    wordStartedAt.current = null;
+    runningSince.current = null;
+    banked.current = 0;
+    wordStartClock.current = 0;
     setElapsedMs(0);
     setChars(0);
   }
@@ -235,17 +263,15 @@ export function useFreeType(
     setChars((n) => n + attempt.length);
     // Read once per word rather than on a timer: the numbers move when you
     // finish a word, which is the only moment they can change anyway.
-    if (startedAt.current !== null) {
-      setElapsedMs(Date.now() - startedAt.current);
-    }
+    const clock = clockMs(Date.now());
+    setElapsedMs(clock);
     setIndex((i) => i + 1);
     setAttempts((all) => [...all, attempt]);
 
     // Saved as you go, so a round you end early still counts. A failed save
     // shows on the error line but never stops the board.
-    const now = Date.now();
-    const durationMs = now - (wordStartedAt.current ?? now);
-    wordStartedAt.current = now;
+    const durationMs = clock - wordStartClock.current;
+    wordStartClock.current = clock;
     saveFreeTypeWord({
       word,
       typed: attempt.slice(0, 100), // the backend's cap; a held-down key can exceed it
@@ -296,12 +322,9 @@ export function useFreeType(
   /** Every keystroke. The last word on the board needs no space: it's graded
    *  the moment you've typed as many letters as it has. */
   function type(value: string) {
-    // First keystroke starts the clock, not the board appearing, so staring at
-    // it for ten seconds doesn't cost you wpm.
-    if (startedAt.current === null) {
-      startedAt.current = Date.now();
-      wordStartedAt.current = startedAt.current;
-    }
+    // Starts the clock on the first keystroke, and resumes it on the first one
+    // back after leaving the tab.
+    startClock();
     setCurrent(value);
     if (index === words.length - 1 && value.length >= words[index].length) {
       void commit(value);
@@ -346,6 +369,7 @@ export function useFreeType(
     attempts,
     current,
     type,
+    stopClock,
     inputRef,
     rows,
     wpm,
