@@ -69,7 +69,3 @@ LLM_PROVIDER=anthropic  # or openai, local is the default
 ```
 
 Only set the key for the provider you're using. If it's missing, the server prints which variable it needs rather than crashing.
-
-## Known rough edges
-
-- Punctuation sessions cannot detect a dropped trailing period; you must type something to submit a sentence, but that space doesn't count as the missing mark.
