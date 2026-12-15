@@ -56,11 +56,22 @@ def test_missing_model_says_to_pull_it_not_to_start_ollama(
     assert "not reachable" not in message
 
 
-def test_other_ollama_error_passes_its_text_through(monkeypatch, local_provider) -> None:
+def test_other_ollama_error_passes_its_message_through(monkeypatch, local_provider) -> None:
     monkeypatch.setattr(
         agent.requests,
         "post",
-        lambda *a, **k: FakeResponse(500, None, text="out of memory\n"),
+        lambda *a, **k: FakeResponse(500, {"error": "out of memory"}),
     )
     with pytest.raises(RuntimeError, match=r"^Ollama returned 500: out of memory\.$"):
+        agent.generate_drills(["necessary"])
+
+
+def test_non_json_error_body_is_not_shown(monkeypatch, local_provider) -> None:
+    # The message reaches the UI as is, so a raw HTML page must not end up in it.
+    monkeypatch.setattr(
+        agent.requests,
+        "post",
+        lambda *a, **k: FakeResponse(502, None, text="<html>Bad Gateway</html>"),
+    )
+    with pytest.raises(RuntimeError, match=r"^Ollama returned 502: no details\.$"):
         agent.generate_drills(["necessary"])

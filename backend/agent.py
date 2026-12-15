@@ -134,8 +134,10 @@ def _parse_local(prompt: str, output_format: type[T]) -> T:
             body = response.json()
         except ValueError:
             body = None
-        detail = (body.get("error") if isinstance(body, dict) else None) or response.text
-        detail = str(detail).strip().rstrip(".") or "no details"
+        # Not response.text: a non-JSON body can be a whole HTML error page, and
+        # this message is shown in the UI as is.
+        detail = body.get("error") if isinstance(body, dict) else None
+        detail = str(detail or "").strip().rstrip(".") or "no details"
         hint = (
             f" Run `ollama pull {OLLAMA_MODEL}`, or set OLLAMA_MODEL in .env to "
             "a model you have."
