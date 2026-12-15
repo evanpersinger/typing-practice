@@ -53,6 +53,7 @@ async def lifespan(app: FastAPI):
     # lands on a seeded word list instead of an empty one.
     for name in db.PROFILES:
         db.use_profile(name)
+        db.backup_daily()  # before init_db, so a bad schema patch can be undone
         db.init_db()
         for path in db.active_profile().seeds:
             db.seed_from_file(path)
