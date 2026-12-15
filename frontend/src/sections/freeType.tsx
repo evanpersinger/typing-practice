@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { addWord, fetchFreeWords } from "../api";
+import { addWord, fetchFreeWords, saveFreeTypeWord } from "../api";
 import { normalize } from "../grade";
 import {
   FREE_CARET,
@@ -140,6 +140,9 @@ export function useFreeType(
   // here has to mean the same thing it means on the stats tab (five characters
   // to a word).
   const startedAt = useRef<number | null>(null);
+  // When the word you're on began: your first keystroke, then each time one
+  // is graded. Its gap is the duration saved with the word.
+  const wordStartedAt = useRef<number | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [chars, setChars] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -190,6 +193,7 @@ export function useFreeType(
     setMisses({});
     setTypedCount(0);
     startedAt.current = null;
+    wordStartedAt.current = null;
     setElapsedMs(0);
     setChars(0);
   }
@@ -236,6 +240,21 @@ export function useFreeType(
     }
     setIndex((i) => i + 1);
     setAttempts((all) => [...all, attempt]);
+
+    // Saved as you go, so a round you end early still counts. A failed save
+    // shows on the error line but never stops the board.
+    const now = Date.now();
+    const durationMs = now - (wordStartedAt.current ?? now);
+    wordStartedAt.current = now;
+    saveFreeTypeWord({
+      word,
+      typed: attempt.slice(0, 100), // the backend's cap; a held-down key can exceed it
+      correct: attempt === word,
+      duration_ms: durationMs,
+    }).catch((e) =>
+      setError(e instanceof Error ? e.message : "Could not save that word."),
+    );
+
     if (attempt === word) return;
 
     const missed = (misses[word] ?? 0) + 1;
@@ -281,6 +300,7 @@ export function useFreeType(
     // it for ten seconds doesn't cost you wpm.
     if (startedAt.current === null) {
       startedAt.current = Date.now();
+      wordStartedAt.current = startedAt.current;
     }
     setCurrent(value);
     if (index === words.length - 1 && value.length >= words[index].length) {
@@ -308,10 +328,9 @@ export function useFreeType(
         .map((word, col) => ({ word, index: row * FREE_COLUMNS + col })),
   );
 
-  // Live numbers, nothing stored: this is a warm-up, and a board that filters
-  // out every word already on your weak list would flatter the stats tab if it
-  // fed into it. Same five-characters-to-a-word rule the backend uses, so the
-  // number is comparable to the one on the stats tab.
+  // This round's numbers. Each word is also saved, but to Free Type's own
+  // totals, never Practice's: a board without your weak words would flatter
+  // them. Same five-characters-to-a-word rule the backend uses.
   const missCount = Object.values(misses).reduce((sum, n) => sum + n, 0);
   const wpm =
     elapsedMs > 0 ? Math.round((chars * 60000) / (5 * elapsedMs)) : 0;

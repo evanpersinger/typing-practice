@@ -83,10 +83,19 @@ export interface PunctuationStat {
   total: number;
 }
 
+/** All-time Free Type totals, kept apart from Practice's. `accuracy` is a
+ *  whole percent. */
+export interface FreeTypeStats {
+  words: number;
+  accuracy: number;
+  avg_wpm: number;
+}
+
 export interface StatsResponse {
   words: WordStat[];
   typing: TypingStats;
   punctuation: PunctuationStat[];
+  free_type: FreeTypeStats;
 }
 
 export interface NewWord {
@@ -189,6 +198,21 @@ export async function addWord(word: string): Promise<AddWordResponse> {
     throw new Error(body?.detail ?? `Failed to add word (${res.status})`);
   }
   return res.json();
+}
+
+/** One graded Free Type word, saved the moment it's graded. */
+export async function saveFreeTypeWord(result: {
+  word: string;
+  typed: string;
+  correct: boolean;
+  duration_ms: number;
+}): Promise<void> {
+  const res = await fetch(`${API_BASE}/free-type-words`, {
+    method: "POST",
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify(result),
+  });
+  if (!res.ok) throw new Error(`Failed to save a Free Type word (${res.status})`);
 }
 
 export async function removeWord(word: string): Promise<void> {

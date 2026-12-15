@@ -429,6 +429,32 @@ export function Stats({
             </div>
           </section>
 
+          {/* Its own section, never folded into Total: Free Type's board
+              leaves out your weak words, so its accuracy runs higher. */}
+          <section>
+            <h2 className={HEADING}>free type</h2>
+            <div className="flex gap-12">
+              <div className="flex flex-col gap-1">
+                <span className="text-[2rem] font-semibold">
+                  {data.free_type.accuracy}%
+                </span>
+                <span className="text-[1.1rem]">accuracy</span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[2rem] font-semibold">
+                  {data.free_type.avg_wpm}
+                </span>
+                <span className="text-[1.1rem]">avg wpm</span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[2rem] font-semibold">
+                  {data.free_type.words}
+                </span>
+                <span className="text-[1.1rem]">words</span>
+              </div>
+            </div>
+          </section>
+
           {progress && (
             <section>
               {progress.length < 2 ? (
