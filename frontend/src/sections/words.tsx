@@ -137,66 +137,66 @@ export function Words({
               while the whole block stays centred in the window. */}
           <div className="mx-auto w-max max-w-full">
             <h2 className="mt-0 mb-2 text-[1.8rem] font-semibold">
-              Weak Words{" "}
-              <span className="font-mono">
-                ({weak.length}/{WORD_SLOTS})
-              </span>
+              Weak Words
             </h2>
             {/* Broken explicitly: the line width here comes from the
-                board, so wrapping would put the breaks wherever it lands.
-                WORD_SLOTS rather than a literal 60, so the sentence can't
-                drift from the grid it describes. */}
+                board, so wrapping would put the breaks wherever it lands. */}
             <p className="mt-0 mb-6 text-[1.3rem]">
               These are words you need to practice.
               <br />
               Every practice session builds its sentences out of them, so don't
               add words you're already confident in.
-              <br />
-              {WORD_SLOTS} words max.
             </p>
 
             <div className="flex items-start gap-16">
-              {/* border-separate keeps each cell its own rounded box
-                  instead of collapsing into shared grid lines. */}
-              <table
-                className={`${WORD_TABLE_WIDTH} ${WORD_SURFACE} table-fixed border-separate border-spacing-2 p-3 font-mono text-[1.15rem]`}
+              {/* The count sits inside the board's box, so the box is the
+                  wrapper and the table just fills it. */}
+              <div
+                className={`${WORD_TABLE_WIDTH} ${WORD_SURFACE} p-3 font-mono text-[1.15rem]`}
               >
-                <tbody>
-                  {rows.map((row, rowIndex) => (
-                    <tr key={rowIndex}>
-                      {row.map((entry, colIndex) => (
-                        <td
-                          key={colIndex}
-                          className={`rounded-md border text-center whitespace-nowrap ${
-                            !entry
-                              ? "border-[#4a4f4c]"
-                              : entry.word === selected
-                                ? "border-white bg-[#ff7a70]/20 text-white"
-                                : // The same red a missed word gets mid-session.
-                                  // Empty slots stay dim: spare room isn't
-                                  // something you're getting wrong.
-                                  "border-[#ff7a70] text-[#ff7a70]"
-                          }`}
-                          aria-hidden={entry ? undefined : "true"}
-                        >
-                          {entry ? (
-                            <button
-                              type="button"
-                              className={`block w-full cursor-pointer border-0 bg-transparent font-[inherit] text-inherit hover:underline ${CELL_PADDING}`}
-                              aria-pressed={entry.word === selected}
-                              onClick={() => select(entry.word)}
-                            >
-                              {entry.word}
-                            </button>
-                          ) : (
-                            <div className={CELL_PADDING}> </div>
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                <p className="m-0 px-2 text-[1.3rem]">
+                  {weak.length}/{WORD_SLOTS}
+                </p>
+                {/* border-separate keeps each cell its own rounded box
+                    instead of collapsing into shared grid lines. */}
+                <table className="w-full table-fixed border-separate border-spacing-2">
+                  <tbody>
+                    {rows.map((row, rowIndex) => (
+                      <tr key={rowIndex}>
+                        {row.map((entry, colIndex) => (
+                          <td
+                            key={colIndex}
+                            className={`rounded-md border text-center whitespace-nowrap ${
+                              !entry
+                                ? "border-[#4a4f4c]"
+                                : entry.word === selected
+                                  ? "border-white bg-[#ff7a70]/20 text-white"
+                                  : // The same red a missed word gets mid-session.
+                                    // Empty slots stay dim: spare room isn't
+                                    // something you're getting wrong.
+                                    "border-[#ff7a70] text-[#ff7a70]"
+                            }`}
+                            aria-hidden={entry ? undefined : "true"}
+                          >
+                            {entry ? (
+                              <button
+                                type="button"
+                                className={`block w-full cursor-pointer border-0 bg-transparent font-[inherit] text-inherit hover:underline ${CELL_PADDING}`}
+                                aria-pressed={entry.word === selected}
+                                onClick={() => select(entry.word)}
+                              >
+                                {entry.word}
+                              </button>
+                            ) : (
+                              <div className={CELL_PADDING}> </div>
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
               {/* Fixed rather than w-max: at w-max the panel came out 409px
                   and the row overflowed the window, clipping words off the
