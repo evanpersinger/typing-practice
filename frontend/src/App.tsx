@@ -3,7 +3,6 @@ import { setProfile, type Profile } from "./api";
 import { FreeType, useFreeType } from "./sections/freeType";
 import { Practice, usePractice } from "./sections/practice";
 import { Punctuation, usePunctuation } from "./sections/punctuation";
-import { Roadmap } from "./sections/roadmap";
 import { Stats, useStats } from "./sections/stats";
 import { Words, useWords } from "./sections/words";
 
@@ -102,7 +101,7 @@ export default function App() {
     await stats.open();
   }
 
-  // Nothing to fetch yet: the road is drawn from constants.
+  // The Progress tab. Empty for now: nothing to fetch or show yet.
   function openRoadmap() {
     leaveSessionTabs();
     setTab("roadmap");
@@ -142,14 +141,7 @@ export default function App() {
         // panel get the full window width. The top margin clears the tab bar,
         // which is absolute and so contributes no flow height of its own.
         "w-full self-start mt-16"
-      : tab === "roadmap"
-        ? // Wider than the other screens, but capped: the road is longer than
-          // any window once the squares are car-sized, so it scrolls inside its
-          // own band rather than pushing the page sideways. The top margin is in
-          // vh rather than rem so it sits just below the middle of the window
-          // whatever the window is, instead of at a fixed distance from the top.
-          "mx-auto mt-[38vh] mb-0 w-full max-w-[1500px] self-start"
-        : tab === "stats"
+      : tab === "stats"
         ? // Stats reads like a page, not a prompt, so it starts top-left. Same
           // top margin as the other tabs, to clear the absolute tab bar.
           "mx-0 mt-16 mb-0 w-full max-w-[880px] self-start"
@@ -359,8 +351,6 @@ export default function App() {
         {tab === "punctuation" && (
           <Punctuation state={punctuation} error={error} />
         )}
-
-        {tab === "roadmap" && <Roadmap />}
 
         {tab === "free" && <FreeType state={freeType} error={error} />}
 
