@@ -14,7 +14,7 @@ import {
 // Finishing the board's last word lands on "done", a results card with a button
 // for the next round. Ending early (End session, Esc) still drops you back on the
 // start screen: there's no finished round to report on.
-export type FreePhase = "idle" | "loading" | "typing" | "done";
+type FreePhase = "idle" | "loading" | "typing" | "done";
 
 // Miss a word twice and it's a typo; three times and it's a habit worth adding
 // to the weak list. A missed word slides this far down the board rather than
@@ -383,7 +383,7 @@ export function useFreeType(
   };
 }
 
-export type FreeTypeState = ReturnType<typeof useFreeType>;
+type FreeTypeState = ReturnType<typeof useFreeType>;
 
 /** The Free Type screen. Holds nothing itself: everything it draws comes off
  *  the hook above, which App keeps alive across tab switches. */
