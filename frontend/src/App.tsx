@@ -17,11 +17,11 @@ type Tab = "practice" | "punctuation" | "stats" | "words" | "free" | "roadmap";
 // the words you're being tested on. The literal has to be written out at each
 // use: Tailwind scans the source for class strings, so a colour interpolated
 // from a variable never gets a rule generated for it.
-// nowrap because six tabs is enough for the absolute nav to run out of width,
-// and the first thing to give was "Free Type" breaking over two lines.
+// nowrap so a tight window wraps whole tabs onto a second line rather than
+// breaking "Free Type" over two.
 const TAB =
-  "cursor-pointer rounded-lg border border-[#c2a878] px-6 py-2.5 " +
-  "text-[1.8rem] whitespace-nowrap text-[#c2a878] no-underline";
+  "cursor-pointer rounded-lg border border-[#c2a878] px-5 py-2 " +
+  "text-[1.5rem] whitespace-nowrap text-[#c2a878] no-underline";
 const TAB_ON = `${TAB} bg-[#c2a878]/15`;
 const TAB_OFF = `${TAB} hover:bg-[#c2a878]/8`;
 
@@ -301,65 +301,73 @@ export default function App() {
       )}
 
       {/* Absolute, not fixed, so it scrolls away over a long stats table
-          instead of floating on top of it. */}
-      {/* A mouse click leaves focus on the tab, and a focused button swallows
-          Enter and Space. Let go of it, but only for the mouse: `detail` is 0
-          when Enter or Space made the click, and then focus should stay put. */}
-      <nav
-        className="absolute top-7 left-1/2 flex -translate-x-1/2 gap-6"
-        onClick={(e) => {
-          if (e.detail > 0) (e.target as HTMLElement).closest("button")?.blur();
-        }}
-      >
-        <button
-          className={tab === "practice" ? TAB_ON : TAB_OFF}
-          onClick={openPractice}
+          instead of floating on top of it. Tabs and the profile button share
+          one row so they can't overlap: equal flex-1 sides keep the tabs
+          centred. Below 80rem there isn't room for both, so the profile button
+          moves to its own line above the tabs. */}
+      <header className="absolute inset-x-10 top-7 flex flex-col items-center gap-4 min-[80rem]:flex-row min-[80rem]:items-start">
+        <div className="hidden flex-1 min-[80rem]:block" />
+        {/* A mouse click leaves focus on the tab, and a focused button swallows
+            Enter and Space. Let go of it, but only for the mouse: `detail` is 0
+            when Enter or Space made the click, and then focus should stay put. */}
+        <nav
+          className="flex flex-wrap justify-center gap-4"
+          onClick={(e) => {
+            if (e.detail > 0) (e.target as HTMLElement).closest("button")?.blur();
+          }}
         >
-          Practice
-        </button>
-        <button
-          className={tab === "free" ? TAB_ON : TAB_OFF}
-          onClick={openFreeType}
-        >
-          Free Type
-        </button>
-        <button
-          className={tab === "punctuation" ? TAB_ON : TAB_OFF}
-          onClick={openPunctuation}
-        >
-          Punctuation
-        </button>
-        <button
-          className={tab === "roadmap" ? TAB_ON : TAB_OFF}
-          onClick={openRoadmap}
-        >
-          Roadmap
-        </button>
-        <button
-          className={tab === "stats" ? TAB_ON : TAB_OFF}
-          onClick={openStats}
-        >
-          Stats
-        </button>
-        <button
-          className={tab === "words" ? TAB_ON : TAB_OFF}
-          onClick={openWords}
-        >
-          Words
-        </button>
-      </nav>
+          <button
+            className={tab === "practice" ? TAB_ON : TAB_OFF}
+            onClick={openPractice}
+          >
+            Practice
+          </button>
+          <button
+            className={tab === "free" ? TAB_ON : TAB_OFF}
+            onClick={openFreeType}
+          >
+            Free Type
+          </button>
+          <button
+            className={tab === "punctuation" ? TAB_ON : TAB_OFF}
+            onClick={openPunctuation}
+          >
+            Punctuation
+          </button>
+          <button
+            className={tab === "roadmap" ? TAB_ON : TAB_OFF}
+            onClick={openRoadmap}
+          >
+            Roadmap
+          </button>
+          <button
+            className={tab === "stats" ? TAB_ON : TAB_OFF}
+            onClick={openStats}
+          >
+            Stats
+          </button>
+          <button
+            className={tab === "words" ? TAB_ON : TAB_OFF}
+            onClick={openWords}
+          >
+            Words
+          </button>
+        </nav>
 
-      {/* Always on screen, because a profile you can't see is a profile you can
-          forget you're in. Click it to go back to the picker. */}
-      {/* The profile name is a wire value ("testing"), capitalized for display
-          only — changing the value would mean changing the header the backend
-          keys off, for the sake of a capital letter. */}
-      <button
-        className="absolute top-7 right-10 cursor-pointer rounded-full border border-white px-5.5 py-2 text-[1.6rem] text-white no-underline capitalize hover:opacity-[0.55]"
-        onClick={switchProfile}
-      >
-        {profile}
-      </button>
+        {/* Always on screen, because a profile you can't see is a profile you can
+            forget you're in. Click it to go back to the picker. */}
+        {/* The profile name is a wire value ("testing"), capitalized for display
+            only — changing the value would mean changing the header the backend
+            keys off, for the sake of a capital letter. */}
+        <div className="order-first self-end min-[80rem]:order-none min-[80rem]:flex min-[80rem]:flex-1 min-[80rem]:justify-end min-[80rem]:self-auto">
+          <button
+            className="cursor-pointer rounded-full border border-white px-5.5 py-2 text-[1.6rem] text-white no-underline capitalize hover:opacity-[0.55]"
+            onClick={switchProfile}
+          >
+            {profile}
+          </button>
+        </div>
+      </header>
 
       <div className={cardClass}>
         {tab === "practice" && <Practice state={practice} error={error} />}
