@@ -371,6 +371,17 @@ class WordPayload(BaseModel):
     word: str
 
 
+# Ten minutes on one word is a tab left open, not typing; it would drag wpm down for good.
+MAX_FREE_TYPE_WORD_MS = 10 * 60 * 1000
+
+
+class FreeTypeWordResult(BaseModel):
+    word: str = Field(min_length=1, max_length=MAX_WORD_LENGTH, pattern=WORD_PATTERN.pattern)
+    typed: str = Field(max_length=100)
+    correct: bool
+    duration_ms: int = Field(ge=0, le=MAX_FREE_TYPE_WORD_MS)
+
+
 class PunctuationDrillResult(BaseModel):
     sentence: str = Field(max_length=MAX_TEXT_LENGTH)
     typed: str = Field(max_length=MAX_TEXT_LENGTH)
@@ -492,7 +503,15 @@ def get_stats(profile: Profile):
         "words": [{**w, "typos": typos.get(w["word"], [])} for w in db.get_all_words()],
         "typing": db.get_typing_stats(),
         "punctuation": db.get_punctuation_stats(),
+        "free_type": db.get_free_type_stats(),
     }
+
+
+@app.post("/free-type-words")
+def save_free_type_word(payload: FreeTypeWordResult, profile: Profile):
+    """One graded Free Type word. Graded on the frontend, like the board itself."""
+    db.record_free_type_word(payload.word, payload.typed, payload.correct, payload.duration_ms)
+    return {"saved": True}
 
 
 @app.post("/results")

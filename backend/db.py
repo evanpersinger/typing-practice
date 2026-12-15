@@ -177,6 +177,15 @@ def init_db() -> None:
                 timestamp   TEXT NOT NULL DEFAULT (datetime('now'))
             );
 
+            CREATE TABLE IF NOT EXISTS free_type_words (
+                id          INTEGER PRIMARY KEY,
+                word        TEXT NOT NULL,
+                typed       TEXT NOT NULL,
+                correct     INTEGER NOT NULL,
+                duration_ms INTEGER NOT NULL,
+                timestamp   TEXT NOT NULL DEFAULT (datetime('now'))
+            );
+
             CREATE TABLE IF NOT EXISTS punctuation_misses (
                 id        INTEGER PRIMARY KEY,
                 mark      TEXT NOT NULL,
@@ -486,6 +495,45 @@ def get_punctuation_stats() -> list[dict]:
         stat[row["kind"]] += row["count"]
         stat["total"] += row["count"]
     return sorted(by_mark.values(), key=lambda stat: stat["total"], reverse=True)
+
+
+def record_free_type_word(word: str, typed: str, correct: bool, duration_ms: int) -> None:
+    """One Free Type word, saved the moment it's graded. Its own table, not
+    `attempts`: Free Type's words are common ones you mostly know, so mixing
+    them in would flatter Practice's accuracy, and record_result would put
+    every one of them on the weak list."""
+    with _connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO free_type_words (word, typed, correct, duration_ms)
+            VALUES (?, ?, ?, ?)
+            """,
+            (word, typed, int(correct), duration_ms),
+        )
+
+
+def get_free_type_stats() -> dict[str, int]:
+    """All-time Free Type totals: words, accuracy as a whole percent, and wpm
+    by the same five-characters rule as get_typing_stats."""
+    with _connect() as conn:
+        row = conn.execute(
+            """
+            SELECT COUNT(*)           AS words,
+                   SUM(correct)       AS correct,
+                   SUM(LENGTH(typed)) AS chars,
+                   SUM(duration_ms)   AS total_ms
+            FROM free_type_words
+            """
+        ).fetchone()
+    if not row["words"]:
+        return {"words": 0, "accuracy": 0, "avg_wpm": 0}
+    return {
+        "words": row["words"],
+        "accuracy": round(row["correct"] * 100 / row["words"]),
+        "avg_wpm": round(row["chars"] * 60000 / (5 * row["total_ms"]))
+        if row["total_ms"]
+        else 0,
+    }
 
 
 def get_typing_stats(session_id: int | None = None) -> dict[str, int]:
