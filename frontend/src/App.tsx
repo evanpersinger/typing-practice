@@ -338,7 +338,7 @@ export default function App() {
             className={tab === "roadmap" ? TAB_ON : TAB_OFF}
             onClick={openRoadmap}
           >
-            Roadmap
+            Progress
           </button>
           <button
             className={tab === "stats" ? TAB_ON : TAB_OFF}
