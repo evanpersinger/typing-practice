@@ -11,10 +11,10 @@ import {
   pct,
 } from "../ui";
 
-// No done phase: there's nothing to submit and nothing to report, words are
-// added the moment they earn it, so ending a round drops you back on the start
-// screen rather than at a summary you'd have to click through.
-export type FreePhase = "idle" | "loading" | "typing";
+// Finishing the board's last word lands on "done", a results card with a button
+// for the next round. Ending early (End session, Esc) still drops you back on the
+// start screen: there's no finished round to report on.
+export type FreePhase = "idle" | "loading" | "typing" | "done";
 
 // Miss a word twice and it's a typo; three times and it's a habit worth adding
 // to the weak list. A missed word slides this far down the board rather than
@@ -37,6 +37,21 @@ const FREE_COLUMNS = 6;
 const FREE_BOARD =
   `flex w-fit min-w-[52ch] flex-col gap-y-5 ${WORD_SURFACE} ` +
   "px-10 py-8 font-mono text-[1.6rem] leading-none";
+
+/** One big number over its label: the live numbers above the board and the
+ *  results card both. Fixed width and no wrapping, because the live ones change
+ *  on every word and a wider value would shift everything below it. The width
+ *  sits on the number, since ch resolves against its own 2.4rem. */
+function Stat({ value, label }: { value: string | number; label: string }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="w-[5ch] text-[2.4rem] font-semibold tabular-nums whitespace-nowrap">
+        {value}
+      </span>
+      <span className="text-[1.3rem]">{label}</span>
+    </div>
+  );
+}
 
 /**
  * One word on the Free Type board, drawn character by character so what you
@@ -164,21 +179,6 @@ export function useFreeType(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, phase, activeRow]);
 
-  // Type through the board and the next one takes its place, rather than the
-  // session ending out from under you.
-  useEffect(() => {
-    if (!active || phase !== "typing") return;
-    if (index < words.length) return;
-    fetchFreeWords()
-      .then((next) => {
-        setWords(next);
-        setIndex(0);
-        setAttempts([]);
-      })
-      .catch(() => setError("Could not load more words."));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, phase, index, words.length]);
-
   /** Whoever clears Free Type clears all of it. A leftover miss count is a word
    *  added on its first mistake next time. */
   function reset() {
@@ -222,10 +222,10 @@ export function useFreeType(
    * over from there and there's nothing left to learn from testing it again
    * this sitting.
    */
-  async function commit() {
+  async function grade(typed: string) {
     const word = words[index];
     if (!word) return;
-    const attempt = normalize(current);
+    const attempt = normalize(typed);
     setCurrent("");
     setTypedCount((n) => n + 1);
     setChars((n) => n + attempt.length);
@@ -265,6 +265,29 @@ export function useFreeType(
     }
   }
 
+  /** Grade the word you're on, and if it was the board's last, end the round.
+   *  `typed` is passed in rather than read from `current`, because the last
+   *  word is graded from inside onChange, before `current` holds its last letter. */
+  async function commit(typed: string) {
+    const last = index === words.length - 1;
+    await grade(typed);
+    if (last) setPhase("done");
+  }
+
+  /** Every keystroke. The last word on the board needs no space: it's graded
+   *  the moment you've typed as many letters as it has. */
+  function type(value: string) {
+    // First keystroke starts the clock, not the board appearing, so staring at
+    // it for ten seconds doesn't cost you wpm.
+    if (startedAt.current === null) {
+      startedAt.current = Date.now();
+    }
+    setCurrent(value);
+    if (index === words.length - 1 && value.length >= words[index].length) {
+      void commit(value);
+    }
+  }
+
   /** Space ends a word here, the way it does when you type anything else, so it
    *  must never reach the box. It's also the only key that ends one: Enter is
    *  left alone and does nothing, so it can't bank a word you're half way
@@ -274,7 +297,7 @@ export function useFreeType(
     if (e.key !== " ") return;
     e.preventDefault();
     if (current.trim() === "") return;
-    void commit();
+    void commit(current);
   }
 
   const rows = Array.from(
@@ -293,18 +316,24 @@ export function useFreeType(
   const wpm =
     elapsedMs > 0 ? Math.round((chars * 60000) / (5 * elapsedMs)) : 0;
   const accuracy = pct(typedCount - missCount, typedCount);
+  // For the results card: worst first, and the ones that earned a place on
+  // the weak list this round.
+  const missed = Object.entries(misses).sort((a, b) => b[1] - a[1]);
+  const added = missed.filter(([, n]) => n >= STRIKES).map(([word]) => word);
 
   return {
     phase,
     index,
     attempts,
     current,
-    setCurrent,
-    startedAt,
+    type,
     inputRef,
     rows,
     wpm,
     accuracy,
+    typedCount,
+    missed,
+    added,
     reset,
     start,
     handleKeyDown,
@@ -327,12 +356,14 @@ export function FreeType({
     index,
     attempts,
     current,
-    setCurrent,
-    startedAt,
+    type,
     inputRef,
     rows,
     wpm,
     accuracy,
+    typedCount,
+    missed,
+    added,
     start,
     handleKeyDown,
   } = state;
@@ -359,34 +390,58 @@ export function FreeType({
         </>
       )}
 
+      {phase === "done" && (
+        <>
+          <div
+            className={`${WORD_SURFACE} mb-8 flex flex-col gap-7 px-10 py-8`}
+          >
+            <div className="flex gap-12">
+              <Stat value={wpm} label="wpm" />
+              <Stat value={accuracy} label="accuracy" />
+              <Stat value={typedCount} label="words" />
+            </div>
+            <div className="flex flex-col gap-2">
+              <span className="text-[1.3rem]">missed</span>
+              {missed.length === 0 ? (
+                <span className="text-[1.6rem]">No misses</span>
+              ) : (
+                <div className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-[1.6rem]">
+                  {missed.map(([word, n]) => (
+                    <span key={word}>
+                      {word} <span className={FREE_MISS}>×{n}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            {added.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <span className="text-[1.3rem]">added to your weak list</span>
+                <span className="font-mono text-[1.6rem]">
+                  {added.join(", ")}
+                </span>
+              </div>
+            )}
+          </div>
+          <button className={START_BUTTON} onClick={start}>
+            New session
+          </button>
+          {error && <p className="mt-4 text-[#ff7a70]">{error}</p>}
+        </>
+      )}
+
       {phase === "typing" && (
         // Clicking anywhere on the board puts the cursor back, since the
         // input catching your keystrokes is off screen.
         <div onClick={() => inputRef.current?.focus({ preventScroll: true })}>
           {/* Above the board rather than below it: the board grows and
               shrinks with the word count, so anything under it moves. */}
-          {/* These numbers change on every word, so they get a fixed
-              width and no wrapping: left to size themselves, a longer
-              value wraps, the column grows taller, and the whole board
-              below it jumps. The width sits on the number itself, not the
-              column, because ch resolves against the element's own
-              font-size and only the number is set at 2.4rem. */}
           {/* A small indent off the board's left edge, well short of
               the board's own px-10: enough that the numbers don't hang off
               the corner, not so much that they read as a second column. */}
           <div className="mb-6 flex gap-12 pl-3">
-            <div className="flex flex-col gap-1">
-              <span className="w-[5ch] text-[2.4rem] font-semibold tabular-nums whitespace-nowrap">
-                {wpm}
-              </span>
-              <span className="text-[1.3rem]">wpm</span>
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="w-[5ch] text-[2.4rem] font-semibold tabular-nums whitespace-nowrap">
-                {accuracy}
-              </span>
-              <span className="text-[1.3rem]">accuracy</span>
-            </div>
+            <Stat value={wpm} label="wpm" />
+            <Stat value={accuracy} label="accuracy" />
           </div>
           <div className={FREE_BOARD}>
             {rows.map((row, rowIndex) => (
@@ -418,14 +473,7 @@ export function FreeType({
             ref={inputRef}
             className="fixed top-0 left-0 size-px opacity-0"
             value={current}
-            onChange={(e) => {
-              // First keystroke starts the clock, not the board appearing,
-              // so staring at it for ten seconds doesn't cost you wpm.
-              if (startedAt.current === null) {
-                startedAt.current = Date.now();
-              }
-              setCurrent(e.target.value);
-            }}
+            onChange={(e) => type(e.target.value)}
             onKeyDown={handleKeyDown}
             // Same rule as the practice box: a pasted word isn't one you
             // spelled, so it says nothing about whether you know it.
