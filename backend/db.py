@@ -210,6 +210,39 @@ def _add_column(conn: sqlite3.Connection, table: str, declaration: str) -> None:
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {declaration}")
 
 
+# Dated backups kept per profile; older ones are deleted.
+BACKUPS_KEPT = 7
+
+
+def backup_daily(keep: int = BACKUPS_KEPT) -> Path | None:
+    """Copy the active profile's database into backups/ once a day.
+
+    Runs at startup, and `--reload` restarts many times a day, so a day that
+    already has a backup is skipped. Returns the new file, or None if skipped.
+    """
+    source = active_profile().db
+    if not source.exists():
+        return None
+    folder = source.parent / "backups"
+    dest = folder / f"{source.stem}-{datetime.now():%Y-%m-%d}.db"
+    if dest.exists():
+        return None
+    folder.mkdir(exist_ok=True)
+    # Written under a temp name first, so a copy that dies halfway never
+    # passes for today's backup.
+    partial = dest.with_suffix(".partial")
+    with _connect() as conn:
+        target = sqlite3.connect(partial)
+        try:
+            conn.backup(target)
+        finally:
+            target.close()
+    partial.replace(dest)
+    for old in sorted(folder.glob(f"{source.stem}-*.db"))[:-keep]:
+        old.unlink()
+    return dest
+
+
 def start_session(conn: sqlite3.Connection | None = None) -> int:
     """Open a session and return its id, to stamp on this sitting's rows."""
     with _use(conn) as connection:
