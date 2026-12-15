@@ -25,20 +25,11 @@ const TAB =
 const TAB_ON = `${TAB} bg-[#c2a878]/15`;
 const TAB_OFF = `${TAB} hover:bg-[#c2a878]/8`;
 
-// The way out of whichever session you're in. Pinned to the bottom-right so it
-// sits opposite the intro blurb and out of the way of the words: a way out, not
-// an invitation.
+// The way out of whichever session you're in. Pinned to the bottom-right, out
+// of the way of the words: a way out, not an invitation.
 const END_BUTTON =
   "absolute right-10 bottom-7 cursor-pointer rounded-lg border border-white " +
   "px-8 py-3.5 text-[1.4rem] text-white no-underline hover:bg-white/8";
-
-// What the mode you're on is for, and what you do. Pinned to the corner opposite
-// the profile button and sized like the tab bar, because it's chrome rather than
-// body text. The width cap keeps it off the card behind it. Blue for the same
-// reason the tabs are sand: chrome shouldn't read as the words you're typing.
-const INTRO =
-  "absolute top-7 left-10 m-0 max-w-[280px] text-[1.3rem] leading-[1.45] " +
-  "text-[#78a2c2]";
 
 export default function App() {
   // Null until you've picked one, which is the whole point: there's no default
@@ -180,8 +171,8 @@ export default function App() {
           : practice.phase === "idle" || practice.phase === "loading"
           ? // The start screen is two short lines; centering them leaves the
             // button floating in an empty page, so it sits high instead. The top
-            // margin clears the tab bar and intro blurb, both absolute at top-7
-            // and so contributing no flow height to push it down.
+            // margin clears the tab bar, which is absolute at top-7 and so
+            // contributes no flow height to push it down.
             "mx-auto mt-48 mb-0 w-full max-w-[880px] self-start"
           : practice.phase === "typing"
             ? // Centered, so the sentence you're typing lands under your eyes.
@@ -205,11 +196,6 @@ export default function App() {
         : tab === "free" && freeType.phase === "typing"
           ? freeType.reset
           : null;
-
-  const intro =
-    tab === "roadmap"
-      ? "Each square is a section to finish. The car is how far down the road you've got."
-      : null;
 
   // Keyboard flow. Esc ends the session you're in; off the typing screens,
   // Enter or Space starts one and 1-6 switch tabs. Nothing but Esc is bound
@@ -292,8 +278,6 @@ export default function App() {
 
   return (
     <>
-      {intro && <p className={INTRO}>{intro}</p>}
-
       {endTyping && (
         <button className={END_BUTTON} onClick={endTyping}>
           End session
