@@ -9,6 +9,8 @@ import logging
 import random
 import re
 import sqlite3
+import textwrap
+import unicodedata
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -347,6 +349,38 @@ MAX_DRILLS_PER_SUBMIT = 100
 MAX_DRILL_MS = 24 * 60 * 60 * 1000
 
 
+# About four lines at the size the practice sentence is set at.
+MAX_PASTED_SENTENCE = 160
+MAX_PASTE_LENGTH = 100_000
+
+# What word processors and websites swap in for characters a keyboard can type.
+# An em dash gets spaces so the words around it stay two words.
+TYPABLE = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": " - "})
+
+# After a closing mark (with or without a quote or bracket after it), or at a
+# blank line. A single line break isn't an ending, since emails wrap mid-sentence.
+# shortcut: "Dr. Smith" splits after "Dr.", upgrade if that shows up a lot
+SENTENCE_BREAK = re.compile(r"""(?<=[.?!])\s+|(?<=[.?!]["')])\s+|\n\s*\n""")
+
+
+def split_pasted_text(text: str) -> list[str]:
+    """Pasted text as sentences you can type: plain ASCII, single spaces, none
+    longer than MAX_PASTED_SENTENCE. Accents come off their letters, and anything
+    else a keyboard can't type is dropped."""
+    plain = unicodedata.normalize("NFKD", text.translate(TYPABLE))
+    plain = plain.encode("ascii", "ignore").decode()
+    sentences: list[str] = []
+    for piece in SENTENCE_BREAK.split(plain):
+        sentences += textwrap.wrap(
+            " ".join(piece.split()), MAX_PASTED_SENTENCE, break_on_hyphens=False
+        )
+    return [sentence for sentence in sentences if _tokens(sentence)]
+
+
+class TextPayload(BaseModel):
+    text: str = Field(max_length=MAX_PASTE_LENGTH)
+
+
 class WordResult(BaseModel):
     word: str = Field(max_length=MAX_TEXT_LENGTH)
     typed: str = Field(max_length=MAX_TEXT_LENGTH)
@@ -419,6 +453,35 @@ def get_drills(profile: Profile):
         return {"words": [], "drills": []}
     generated = generate_or_502(lambda: agent.generate_drills(words))
     return {"words": words, "drills": [d.model_dump() for d in generated.drills]}
+
+
+@app.post("/text-drills")
+def make_text_drills(payload: TextPayload, profile: Profile):
+    """Practice on your own text: the same drills /drills returns, no model call.
+
+    Words already on your list have to be named as targets here, because
+    /results only grades a tracked word when it's a target.
+    """
+    sentences = split_pasted_text(payload.text)
+    if not sentences:
+        raise HTTPException(status_code=400, detail="Paste some text to type first.")
+    # Caught here, or /results would refuse the session after you'd typed it all.
+    if len(sentences) > MAX_DRILLS_PER_SUBMIT:
+        raise HTTPException(
+            status_code=400,
+            detail=f"That's {len(sentences)} sentences. "
+            f"Keep it to {MAX_DRILLS_PER_SUBMIT} or fewer.",
+        )
+    tracked = {row["word"] for row in db.get_all_words() if row["status"] != "ignored"}
+    return {
+        "drills": [
+            {
+                "sentence": sentence,
+                "target_words": sorted({word for _, word in _tokens(sentence)} & tracked),
+            }
+            for sentence in sentences
+        ]
+    }
 
 
 @app.get("/punctuation-drills")
