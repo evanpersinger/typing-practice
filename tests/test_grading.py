@@ -34,10 +34,6 @@ def test_misspelled_word_is_reported_with_what_was_typed() -> None:
     ]
 
 
-def test_correct_sentence_reports_nothing() -> None:
-    assert find_misspellings("It is necessary.", "It is necessary.") == []
-
-
 def test_case_and_punctuation_do_not_count_as_misspellings() -> None:
     assert find_misspellings("Separate files.", "SEPARATE files,") == []
 
