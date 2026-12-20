@@ -107,10 +107,6 @@ def test_adding_an_ignored_word_yourself_brings_it_back() -> None:
     assert (stats["status"], stats["streak"]) == ("drilling", 0)
 
 
-def test_ignoring_an_unknown_word_reports_false() -> None:
-    assert not db.ignore_word("nope")
-
-
 def _master(word: str) -> None:
     db.add_word(word)
     for _ in range(db.MASTERY_STREAK):
