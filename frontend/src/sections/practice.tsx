@@ -6,12 +6,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from "react";
-import {
-  fetchDrills,
-  fetchTextDrills,
-  submitResults,
-  type Drill,
-} from "../api";
+import { fetchDrills, submitResults, type Drill } from "../api";
 import { reachedEnd } from "../grade";
 import {
   FREE_CARET,
@@ -34,10 +29,6 @@ const PROMPT_BOARD = `${WORD_SURFACE} px-14 py-12`;
 // enough that stopping to think about a hard word still counts, short enough
 // that stepping away mid-sentence doesn't drag your wpm down.
 const MAX_PAUSE_MS = 5000;
-
-// The backend's own limit on pasted text. Far past the 100 sentences a session
-// holds, so a paste cut off here still gets told it has too many.
-const MAX_PASTE_LENGTH = 100_000;
 
 // The caret in front of the next letter, drawn as a background on that letter
 // instead of a box of its own. A box between two letters is a place the line can
@@ -165,9 +156,6 @@ export function usePractice(
   const [typed, setTyped] = useState<string[]>([]);
   const [durations, setDurations] = useState<number[]>([]);
   const [current, setCurrent] = useState("");
-  // Your own text, from the start screen's box. Not part of reset(), so text
-  // that was refused, or a session you left, doesn't have to be pasted again.
-  const [ownText, setOwnText] = useState("");
 
   // Clock for the sentence on screen. Nothing displays it any more, but it's
   // still what wpm is computed from, so it has to stay honest: it counts only
@@ -213,21 +201,18 @@ export function usePractice(
     resetClock();
   }
 
-  /** With `text`, the session is that text. Without, it's generated sentences. */
-  async function start(text?: string) {
+  async function start() {
     setError(null);
     setPhase("loading");
     try {
-      const loaded = text
-        ? await fetchTextDrills(text)
-        : (await fetchDrills()).drills;
-      if (loaded.length === 0) {
+      const data = await fetchDrills();
+      if (data.drills.length === 0) {
         setError("No words to practice yet. Add some in the Words tab.");
         setPhase("idle");
         return;
       }
       reset();
-      setDrills(loaded);
+      setDrills(data.drills);
       setPhase("typing");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reach the backend.");
@@ -344,8 +329,6 @@ export function usePractice(
     index,
     current,
     inputRef,
-    ownText,
-    setOwnText,
     start,
     end,
     abandon,
@@ -367,13 +350,12 @@ export function Practice({
   error: string | null;
 }) {
   const { phase, drills, index, current, inputRef, start, handleChange } = state;
-  const { ownText, setOwnText } = state;
 
   return (
     <>
       {phase === "idle" && (
         <>
-          <button className={START_BUTTON} onClick={() => start()}>
+          <button className={START_BUTTON} onClick={start}>
             Start session
           </button>
           <p className={SESSION_INTRO}>
@@ -382,34 +364,6 @@ export function Practice({
             and the stats tab has them.
           </p>
           {error && <p className="mt-4 text-[#ff7a70]">{error}</p>}
-          <form
-            className="mt-10 flex max-w-[640px] flex-col items-start gap-2.5"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void start(ownText);
-            }}
-          >
-            <label htmlFor="own-text" className="text-[1.6rem]">
-              Or practice your own text
-            </label>
-            <textarea
-              id="own-text"
-              className="w-full resize-y rounded-md border border-[#4a4f4c] bg-[#1e2220] px-5 py-3 font-mono text-[1.4rem] text-white outline-none placeholder:text-[#7d827e] focus:border-white"
-              rows={4}
-              maxLength={MAX_PASTE_LENGTH}
-              value={ownText}
-              onChange={(e) => setOwnText(e.target.value)}
-              placeholder="paste a paragraph"
-              spellCheck={false}
-            />
-            <button
-              type="submit"
-              disabled={!ownText.trim()}
-              className="cursor-pointer rounded-md border border-white px-6 py-3 text-[1.6rem] text-white no-underline hover:bg-white/8 disabled:cursor-default disabled:opacity-40"
-            >
-              Type this
-            </button>
-          </form>
         </>
       )}
 

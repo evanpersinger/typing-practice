@@ -150,18 +150,6 @@ export async function fetchDrills(): Promise<DrillsResponse> {
   return res.json();
 }
 
-/** Your own pasted text, split into sentences to type. No model call. */
-export async function fetchTextDrills(text: string): Promise<Drill[]> {
-  const res = await fetch(`${API_BASE}/text-drills`, {
-    method: "POST",
-    headers: headers({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ text }),
-  });
-  if (!res.ok) throw await failure(res, "Failed to load your text");
-  const data = await res.json();
-  return data.drills;
-}
-
 /** Free Type's word pool. Plain strings, not drills: there's no sentence to
  *  grade against and no target words to pick out, just the word itself. */
 export async function fetchFreeWords(): Promise<string[]> {
