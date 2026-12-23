@@ -244,13 +244,15 @@ export async function removeWord(word: string): Promise<void> {
   }
 }
 
+/** `oneWord` keeps only the drilled word's streak: no wpm, accuracy, or other words. */
 export async function submitResults(
   results: DrillResult[],
+  oneWord = false,
 ): Promise<AnalysisResponse> {
   const res = await fetch(`${API_BASE}/results`, {
     method: "POST",
     headers: headers({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ results }),
+    body: JSON.stringify({ results, one_word: oneWord }),
   });
   if (!res.ok) throw new Error(`Failed to submit results (${res.status})`);
   return res.json();

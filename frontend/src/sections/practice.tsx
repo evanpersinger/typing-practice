@@ -152,6 +152,8 @@ export function usePractice(
 ) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [drills, setDrills] = useState<Drill[]>([]);
+  // Set by start, read by finish: a One word practice session saves less
+  const [oneWord, setOneWord] = useState(false);
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState<string[]>([]);
   const [durations, setDurations] = useState<number[]>([]);
@@ -213,6 +215,7 @@ export function usePractice(
       }
       reset();
       setDrills(data.drills);
+      setOneWord(repeat);
       // Shown under the typing box until the session submits, so you know why
       // there are no sentences and that the model needs fixing
       if (data.fallback) setError(data.fallback);
@@ -247,7 +250,7 @@ export function usePractice(
     });
     setPhase("submitting");
     try {
-      await submitResults(perDrill);
+      await submitResults(perDrill, oneWord);
       // A retry that got through clears the failure it was retrying, or the
       // start screen goes on saying the submit failed.
       setError(null);
