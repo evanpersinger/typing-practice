@@ -11,7 +11,7 @@ It keeps a list of words you misspell, has an LLM write practice sentences aroun
 
 ## How it works
 
-**Practice**: Your seven weakest words, plus a graduated word when it's due for a re-test (after 1, 3, 7, then 21 days), rotate into 9 sentences. A session takes 10-30 seconds to generate. If the model can't write them (Ollama down, missing key), you type the words on their own instead, with a note saying why. **One word practice** picks one of your weak words at random and puts it in all 10 sentences, each in a different context.
+**Practice**: Your seven weakest words, plus a graduated word when it's due for a re-test (after 1, 3, 7, then 21 days), rotate into 9 sentences. A session takes 10-30 seconds to generate. If the model can't write them (Ollama down, missing key), you type the words on their own instead, with a note saying why. **One word practice** picks one of your weak words at random and puts it in all 10 sentences, each in a different context. It only tracks that word's streak and the session itself: no wpm or accuracy, and other words you miss aren't counted.
 
 **Free Type**: A board of common English words, minus the ones you're already drilling. Space ends a word. Miss the same word three times and it joins your weak list.
 
