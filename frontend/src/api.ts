@@ -159,8 +159,10 @@ async function failure(res: Response, fallback: string): Promise<Error> {
   return new Error(body?.detail ?? `${fallback} (${res.status})`);
 }
 
-export async function fetchDrills(): Promise<DrillsResponse> {
-  const res = await fetch(`${API_BASE}/drills`, { headers: headers() });
+/** With `repeat`, one random weak word in every sentence instead. */
+export async function fetchDrills(repeat = false): Promise<DrillsResponse> {
+  const query = repeat ? "?repeat=true" : "";
+  const res = await fetch(`${API_BASE}/drills${query}`, { headers: headers() });
   if (!res.ok) throw await failure(res, "Failed to load drills");
   return res.json();
 }

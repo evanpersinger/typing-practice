@@ -201,11 +201,11 @@ export function usePractice(
     resetClock();
   }
 
-  async function start() {
+  async function start(repeat = false) {
     setError(null);
     setPhase("loading");
     try {
-      const data = await fetchDrills();
+      const data = await fetchDrills(repeat);
       if (data.drills.length === 0) {
         setError("No words to practice yet. Add some in the Words tab.");
         setPhase("idle");
@@ -358,13 +358,21 @@ export function Practice({
     <>
       {phase === "idle" && (
         <>
-          <button className={START_BUTTON} onClick={start}>
-            Start session
-          </button>
+          {/* Arrow functions, not start itself: onClick would pass the click
+              event in as `repeat`, and an event is truthy. */}
+          <div className="flex flex-wrap gap-6">
+            <button className={START_BUTTON} onClick={() => start()}>
+              Start session
+            </button>
+            <button className={START_BUTTON} onClick={() => start(true)}>
+              Repeat one word
+            </button>
+          </div>
           <p className={SESSION_INTRO}>
             These sentences include the words you need to practice. Type one
             sentence at a time. Your results are saved when the session ends,
-            and the stats tab has them.
+            and the stats tab has them. Repeat one word picks one of your weak
+            words and puts it in all 10 sentences.
           </p>
           {error && <p className="mt-4 text-[#ff7a70]">{error}</p>}
         </>
