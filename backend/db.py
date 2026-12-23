@@ -608,26 +608,40 @@ def get_typing_stats(session_id: int | None = None) -> dict[str, int]:
     }
 
 
-def get_key_stats() -> list[dict]:
-    """Each letter you've missed in Practice, worst miss rate first.
+Opcode = tuple[str, int, int, int, int]
 
-    `misses` out of `seen` (how many times it came up), and `rate` as a whole
-    percent. A miss is a letter in the sentence the diff can't match to what you
-    typed, over the same drills as `char_accuracy`. An extra key you hit isn't
-    one: there was no letter you were meant to press.
-    """
+
+def _practice_diffs() -> list[tuple[str, str, list[Opcode]]]:
+    """Every timed Practice sentence and what you typed, both lowercased, with
+    the diff between them. The same drills `char_accuracy` counts."""
     with _connect() as conn:
         rows = conn.execute(
             "SELECT sentence, typed FROM drills"
             " WHERE duration_ms > 0 AND LENGTH(typed) > 0"
         ).fetchall()
+    return [
+        (
+            row["sentence"].lower(),
+            row["typed"].lower(),
+            _char_diff(row["sentence"], row["typed"]).get_opcodes(),
+        )
+        for row in rows
+    ]
 
+
+def get_key_stats() -> list[dict]:
+    """Each letter you've missed in Practice, worst miss rate first.
+
+    `misses` out of `seen` (how many times it came up), and `rate` as a whole
+    percent. A miss is a letter in the sentence the diff can't match to what you
+    typed. An extra key you hit isn't one: there was no letter you were meant
+    to press.
+    """
     seen: Counter[str] = Counter()
     missed: Counter[str] = Counter()
-    for row in rows:
-        sentence = row["sentence"].lower()
+    for sentence, _, opcodes in _practice_diffs():
         seen.update(char for char in sentence if char in ascii_lowercase)
-        for tag, i1, i2, _, _ in _char_diff(sentence, row["typed"]).get_opcodes():
+        for tag, i1, i2, _, _ in opcodes:
             if tag in ("replace", "delete"):
                 missed.update(char for char in sentence[i1:i2] if char in ascii_lowercase)
 
@@ -642,6 +656,60 @@ def get_key_stats() -> list[dict]:
     ]
     return sorted(
         stats, key=lambda stat: (stat["misses"] / stat["seen"], stat["misses"]), reverse=True
+    )
+
+
+def _swaps(sentence: str, typed: str, opcodes: list[Opcode]) -> list[str]:
+    """Letter pairs in `sentence` that were typed in the wrong order, as the
+    sentence spells them.
+
+    difflib reports a swap one way only: the pair's second letter typed one
+    place early (insert), the first letter matched, then the second dropped
+    (delete). Ties go to the earliest match in the sentence, which is why the
+    first letter is always the one matched.
+    """
+    # shortcut: a swap next to a repeated letter ("banana" typed "bnaana") reads
+    # as a longer move and goes uncounted, upgrade if that turns out to be common
+    found: list[str] = []
+    for before, (tag, i1, i2, _, _), after in zip(opcodes, opcodes[1:], opcodes[2:]):
+        if (
+            before[0] == "insert"
+            and tag == "equal"
+            and after[0] == "delete"
+            and i2 - i1 == 1
+            and after[2] - after[1] == 1
+            and typed[before[3] : before[4]] == sentence[after[1] : after[2]]
+        ):
+            pair = sentence[i1] + sentence[after[1]]
+            if set(pair) <= set(ascii_lowercase):
+                found.append(pair)
+    return found
+
+
+def get_swap_stats() -> list[dict]:
+    """Letter pairs you've typed in the wrong order in Practice, worst rate first.
+
+    `swaps` out of `seen` (how many times the pair came up), and `rate` as a
+    whole percent. Key stats blame only one letter of a swap, whichever the diff
+    happened to drop, so a swapping habit needs its own count.
+    """
+    seen: Counter[str] = Counter()
+    swapped: Counter[str] = Counter()
+    for sentence, typed, opcodes in _practice_diffs():
+        seen.update(sentence[i : i + 2] for i in range(len(sentence) - 1))
+        swapped.update(_swaps(sentence, typed, opcodes))
+
+    stats = [
+        {
+            "pair": pair,
+            "swaps": count,
+            "seen": seen[pair],
+            "rate": round(100 * count / seen[pair]),
+        }
+        for pair, count in swapped.items()
+    ]
+    return sorted(
+        stats, key=lambda stat: (stat["swaps"] / stat["seen"], stat["swaps"]), reverse=True
     )
 
 
