@@ -96,9 +96,19 @@ export interface FreeTypeStats {
   avg_wpm: number;
 }
 
+/** One letter you've missed in Practice: `misses` out of the `seen` times it
+ *  came up. `rate` is a whole percent, worst first as the backend sends them. */
+export interface KeyStat {
+  key: string;
+  misses: number;
+  seen: number;
+  rate: number;
+}
+
 export interface StatsResponse {
   words: WordStat[];
   typing: TypingStats;
+  keys: KeyStat[];
   punctuation: PunctuationStat[];
   free_type: FreeTypeStats;
 }
