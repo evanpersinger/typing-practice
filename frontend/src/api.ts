@@ -68,9 +68,11 @@ export interface WordStat {
   typos: string[];
 }
 
+/** `char_accuracy` is a whole percent: correct characters out of typed ones. */
 export interface TypingStats {
   drills: number;
   avg_wpm: number;
+  char_accuracy: number;
 }
 
 /** One row of the punctuation table: a mark and how you've missed it. `total`

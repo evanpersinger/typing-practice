@@ -238,7 +238,10 @@ function SessionRecap({
           You spelled <b>{correctCount}</b> of {words.length} target words right
         </p>
         <p className="m-0">
-          <b>{pct(correctCount, words.length)}</b> accuracy
+          <b>{pct(correctCount, words.length)}</b> word accuracy
+        </p>
+        <p className="m-0">
+          <b>{typing.char_accuracy}%</b> character accuracy
         </p>
         <p className="m-0">
           <b>{typing.avg_wpm}</b> wpm average
@@ -418,7 +421,13 @@ export function Stats({
                 <span className="text-[2rem] font-semibold">
                   {pct(totalAttempts - totalMisses, totalAttempts)}
                 </span>
-                <span className="text-[1.1rem]">accuracy</span>
+                <span className="text-[1.1rem]">word accuracy</span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[2rem] font-semibold">
+                  {data.typing.char_accuracy}%
+                </span>
+                <span className="text-[1.1rem]">character accuracy</span>
               </div>
               <div className="flex flex-col gap-1">
                 <span className="text-[2rem] font-semibold">
