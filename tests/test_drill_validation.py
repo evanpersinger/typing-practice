@@ -133,14 +133,17 @@ def test_keys_missed_twice_reach_the_practice_prompt(
     assert "mistypes these letters: k." in prompts[0]
 
 
-def test_a_repeat_session_asks_for_one_word_in_ten_sentences(
+def test_one_word_practice_has_its_own_prompt_without_weak_keys(
     client: TestClient, prompts: list[str]
 ) -> None:
+    db.record_drill("work kit", "worl lit", 5000)  # k missed twice, a weak key
+
     response = client.get("/drills", params={"repeat": True})
 
     assert response.json()["words"] == ["separate"]
-    assert prompts[0].startswith("Write 10 ")
-    assert "in every item, each time in a different context: separate." in prompts[0]
+    assert "drilling one word they keep misspelling: separate." in prompts[0]
+    assert "Write 10 " in prompts[0]
+    assert "mistypes" not in prompts[0]
 
 
 def test_fallback_keeps_each_round_on_its_own_lines() -> None:
