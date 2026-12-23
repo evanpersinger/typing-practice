@@ -363,19 +363,25 @@ export function Practice({
         <>
           {/* Arrow functions, not start itself: onClick would pass the click
               event in as `repeat`, and an event is truthy. */}
-          <div className="flex flex-wrap gap-6">
+          <div className="flex flex-wrap items-start gap-6">
             <button className={START_BUTTON} onClick={() => start()}>
               Regular practice
             </button>
-            <button className={START_BUTTON} onClick={() => start(true)}>
-              One word practice
-            </button>
+            <div className="flex flex-col">
+              <button className={START_BUTTON} onClick={() => start(true)}>
+                One word practice
+              </button>
+              {/* w-0 min-w-full: the caption wraps to the button's width
+                  instead of widening it and pushing the row onto two lines. */}
+              <p className="mt-3 mb-0 w-0 min-w-full text-[1.2rem] leading-[1.4] text-[#78a2c2]">
+                Picks one of your weak words and puts it in all 10 sentences.
+              </p>
+            </div>
           </div>
           <p className={SESSION_INTRO}>
             These sentences include the words you need to practice. Type one
             sentence at a time. Your results are saved when the session ends,
-            and the stats tab has them. One word practice picks one of your
-            weak words and puts it in all 10 sentences.
+            and the stats tab has them.
           </p>
           {error && <p className="mt-4 text-[#ff7a70]">{error}</p>}
         </>
