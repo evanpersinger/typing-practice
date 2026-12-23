@@ -142,34 +142,32 @@ export default function App() {
   const cardClass =
     tab === "words"
       ? // Uncapped, unlike every other screen, so the board and the add-a-word
-        // panel get the full window width. The top margin clears the tab bar,
-        // which is absolute and so contributes no flow height of its own.
-        "w-full self-start mt-16"
+        // panel get the full window width. The top margin is the gap under the
+        // tab bar, which sits above every screen in the page's column.
+        "w-full self-start mt-17"
       : tab === "stats"
         ? // Stats reads like a page, not a prompt, so it starts top-left. Same
-          // top margin as the other tabs, to clear the absolute tab bar.
-          "mx-0 mt-16 mb-0 w-full max-w-[880px] self-start"
+          // gap under the tab bar as the other tabs.
+          "mx-0 mt-17 mb-0 w-full max-w-[880px] self-start"
         : tab === "free"
           ? freeType.phase === "typing"
             ? // No width cap: the card takes its width from the board. Pinned to
               // the top rather than centred, because the board is taller than
               // the window now and centring it hangs the stats off the top,
-              // under the tab bar.
-              "mx-auto mt-16 mb-0 self-start"
-            : "mx-auto mt-48 mb-0 w-full max-w-[880px] self-start"
+              // out of view.
+              "mx-auto mt-17 mb-0 self-start"
+            : "mx-auto mt-49 mb-0 w-full max-w-[880px] self-start"
           : tab === "punctuation"
             ? punctuation.phase === "typing"
               ? // Same width as the practice sentence, for the same reason.
                 "m-auto w-full max-w-[1200px]"
               : // Start screen, spinner, and the submitting line are all two
                 // short lines, so they sit where Practice's start screen sits.
-                "mx-auto mt-48 mb-0 w-full max-w-[880px] self-start"
+                "mx-auto mt-49 mb-0 w-full max-w-[880px] self-start"
           : practice.phase === "idle" || practice.phase === "loading"
           ? // The start screen is two short lines; centering them leaves the
-            // button floating in an empty page, so it sits high instead. The top
-            // margin clears the tab bar, which is absolute at top-7 and so
-            // contributes no flow height to push it down.
-            "mx-auto mt-48 mb-0 w-full max-w-[880px] self-start"
+            // button floating in an empty page, so it sits high instead.
+            "mx-auto mt-49 mb-0 w-full max-w-[880px] self-start"
           : practice.phase === "typing"
             ? // Centered, so the sentence you're typing lands under your eyes.
               // Auto margins rather than align-items, which clips the top of
@@ -249,7 +247,9 @@ export default function App() {
 
   if (profile === null) {
     return (
-      <div className="m-auto w-full max-w-[880px]">
+      // pt-15 stands in for the tab bar this screen doesn't have, so the
+      // buttons stay centred where they were when the bar was out of the flow.
+      <div className="m-auto w-full max-w-[880px] pt-15">
         {/* The one screen where the buttons are the whole page, so they get to
             be real boxes rather than the text links used everywhere else. A
             faint fill on hover rather than the usual fade, since fading a box
@@ -280,12 +280,13 @@ export default function App() {
         </button>
       )}
 
-      {/* Absolute, not fixed, so it scrolls away over a long stats table
-          instead of floating on top of it. Tabs and the profile button share
-          one row so they can't overlap: equal flex-1 sides keep the tabs
-          centred. Below 80rem there isn't room for both, so the profile button
-          moves to its own line above the tabs. */}
-      <header className="absolute inset-x-10 top-7 flex flex-col items-center gap-4 min-[80rem]:flex-row min-[80rem]:items-start">
+      {/* In the page's flow, not positioned, so the screen under it starts
+          below it however tall it gets, and it scrolls away with a long stats
+          table. Tabs and the profile button share one row so they can't
+          overlap: equal flex-1 sides keep the tabs centred. Below 80rem there
+          isn't room for both, so the profile button moves to its own line
+          above the tabs. */}
+      <header className="flex flex-col items-center gap-4 min-[80rem]:flex-row min-[80rem]:items-start">
         <div className="hidden flex-1 min-[80rem]:block" />
         {/* A mouse click leaves focus on the tab, and a focused button swallows
             Enter and Space. Let go of it, but only for the mouse: `detail` is 0

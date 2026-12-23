@@ -6,13 +6,13 @@
     <title>Typing Practice</title>
   </head>
   <body>
-    <!-- The top padding is the only thing keeping a tall page from running
-         under the tab bar, which is absolutely positioned above it. The frame
-         runs flush to the window edge; box-border means its width comes out of
-         the 100vh rather than adding to it, so the page still doesn't scroll. -->
+    <!-- A column: the tab bar is the first thing in it, so a page always starts
+         below the tabs, however many lines they wrap to. The frame runs flush to
+         the window edge; box-border means its width comes out of the 100vh
+         rather than adding to it, so the page still doesn't scroll. -->
     <div
       id="root"
-      class="relative flex min-h-screen border-[16px] border-[#4a4f4c] px-10 pt-22 pb-12"
+      class="relative flex min-h-screen flex-col border-[16px] border-[#4a4f4c] px-10 pt-7 pb-12"
     ></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
