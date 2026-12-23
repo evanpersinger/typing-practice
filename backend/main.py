@@ -533,12 +533,13 @@ def remove_practice_word(word: str, profile: Profile):
 
 @app.get("/stats")
 def get_stats(profile: Profile):
-    """Everything the stats tab shows: per-word counters, typing speed, and
-    the punctuation you keep missing."""
+    """Everything the stats tab shows: per-word counters, typing speed, the keys
+    you miss, and the punctuation you keep missing."""
     typos = db.get_word_typos()
     return {
         "words": [{**w, "typos": typos.get(w["word"], [])} for w in db.get_all_words()],
         "typing": db.get_typing_stats(),
+        "keys": db.get_key_stats(),
         "punctuation": db.get_punctuation_stats(),
         "free_type": db.get_free_type_stats(),
     }

@@ -12,12 +12,14 @@ from __future__ import annotations
 
 import difflib
 import sqlite3
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from string import ascii_lowercase
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -86,16 +88,22 @@ def active_profile() -> Profile:
     return PROFILES[_active.get()]
 
 
-def correct_chars(sentence: str, typed: str) -> int:
-    """How many characters of `typed` match `sentence`, by a character diff.
+def _char_diff(sentence: str, typed: str) -> difflib.SequenceMatcher[str]:
+    """The character diff behind character accuracy and key stats.
 
     Case doesn't count, the same as the red letters on the Practice board.
     """
     # autojunk off: past 200 characters it would skip common letters like spaces
-    matcher = difflib.SequenceMatcher(
+    return difflib.SequenceMatcher(
         None, sentence.lower(), typed.lower(), autojunk=False
     )
-    return sum(block.size for block in matcher.get_matching_blocks())
+
+
+def correct_chars(sentence: str, typed: str) -> int:
+    """How many characters of `typed` match `sentence`."""
+    return sum(
+        block.size for block in _char_diff(sentence, typed).get_matching_blocks()
+    )
 
 
 @contextmanager
@@ -598,6 +606,43 @@ def get_typing_stats(session_id: int | None = None) -> dict[str, int]:
         "avg_wpm": round(row["chars"] * 60000 / (5 * row["total_ms"])),
         "char_accuracy": round(100 * row["correct"] / row["chars"]),
     }
+
+
+def get_key_stats() -> list[dict]:
+    """Each letter you've missed in Practice, worst miss rate first.
+
+    `misses` out of `seen` (how many times it came up), and `rate` as a whole
+    percent. A miss is a letter in the sentence the diff can't match to what you
+    typed, over the same drills as `char_accuracy`. An extra key you hit isn't
+    one: there was no letter you were meant to press.
+    """
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT sentence, typed FROM drills"
+            " WHERE duration_ms > 0 AND LENGTH(typed) > 0"
+        ).fetchall()
+
+    seen: Counter[str] = Counter()
+    missed: Counter[str] = Counter()
+    for row in rows:
+        sentence = row["sentence"].lower()
+        seen.update(char for char in sentence if char in ascii_lowercase)
+        for tag, i1, i2, _, _ in _char_diff(sentence, row["typed"]).get_opcodes():
+            if tag in ("replace", "delete"):
+                missed.update(char for char in sentence[i1:i2] if char in ascii_lowercase)
+
+    stats = [
+        {
+            "key": key,
+            "misses": count,
+            "seen": seen[key],
+            "rate": round(100 * count / seen[key]),
+        }
+        for key, count in missed.items()
+    ]
+    return sorted(
+        stats, key=lambda stat: (stat["misses"] / stat["seen"], stat["misses"]), reverse=True
+    )
 
 
 def record_result(
