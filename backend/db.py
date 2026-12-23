@@ -12,14 +12,12 @@ from __future__ import annotations
 
 import difflib
 import sqlite3
-from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from string import ascii_lowercase
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -89,7 +87,7 @@ def active_profile() -> Profile:
 
 
 def _char_diff(sentence: str, typed: str) -> difflib.SequenceMatcher[str]:
-    """The character diff behind character accuracy and swap stats.
+    """The character diff behind character accuracy.
 
     Case doesn't count, the same as the red letters on the Practice board.
     """
@@ -645,80 +643,6 @@ def get_typing_stats(session_id: int | None = None) -> dict[str, int]:
         "avg_wpm": round(row["chars"] * 60000 / (5 * row["total_ms"])),
         "char_accuracy": round(100 * row["correct"] / row["chars"]),
     }
-
-
-Opcode = tuple[str, int, int, int, int]
-
-
-def _practice_diffs() -> list[tuple[str, str, list[Opcode]]]:
-    """Every timed Practice sentence and what you typed, both lowercased, with
-    the diff between them. The same drills `char_accuracy` counts."""
-    with _connect() as conn:
-        rows = conn.execute(
-            "SELECT sentence, typed FROM drills"
-            " WHERE duration_ms > 0 AND LENGTH(typed) > 0"
-        ).fetchall()
-    return [
-        (
-            row["sentence"].lower(),
-            row["typed"].lower(),
-            _char_diff(row["sentence"], row["typed"]).get_opcodes(),
-        )
-        for row in rows
-    ]
-
-
-def _swaps(sentence: str, typed: str, opcodes: list[Opcode]) -> list[str]:
-    """Letter pairs in `sentence` that were typed in the wrong order, as the
-    sentence spells them.
-
-    difflib reports a swap one way only: the pair's second letter typed one
-    place early (insert), the first letter matched, then the second dropped
-    (delete). Ties go to the earliest match in the sentence, which is why the
-    first letter is always the one matched.
-    """
-    # shortcut: a swap next to a repeated letter ("banana" typed "bnaana") reads
-    # as a longer move and goes uncounted, upgrade if that turns out to be common
-    found: list[str] = []
-    for before, (tag, i1, i2, _, _), after in zip(opcodes, opcodes[1:], opcodes[2:]):
-        if (
-            before[0] == "insert"
-            and tag == "equal"
-            and after[0] == "delete"
-            and i2 - i1 == 1
-            and after[2] - after[1] == 1
-            and typed[before[3] : before[4]] == sentence[after[1] : after[2]]
-        ):
-            pair = sentence[i1] + sentence[after[1]]
-            if set(pair) <= set(ascii_lowercase):
-                found.append(pair)
-    return found
-
-
-def get_swap_stats() -> list[dict]:
-    """Letter pairs you've typed in the wrong order in Practice, worst rate first.
-
-    `swaps` out of `seen` (how many times the pair came up), and `rate` as a
-    whole percent.
-    """
-    seen: Counter[str] = Counter()
-    swapped: Counter[str] = Counter()
-    for sentence, typed, opcodes in _practice_diffs():
-        seen.update(sentence[i : i + 2] for i in range(len(sentence) - 1))
-        swapped.update(_swaps(sentence, typed, opcodes))
-
-    stats = [
-        {
-            "pair": pair,
-            "swaps": count,
-            "seen": seen[pair],
-            "rate": round(100 * count / seen[pair]),
-        }
-        for pair, count in swapped.items()
-    ]
-    return sorted(
-        stats, key=lambda stat: (stat["swaps"] / stat["seen"], stat["swaps"]), reverse=True
-    )
 
 
 def record_result(
