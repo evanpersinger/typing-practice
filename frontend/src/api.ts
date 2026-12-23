@@ -105,8 +105,17 @@ export interface KeyStat {
   rate: number;
 }
 
+/** The same wrong spelling of a word, made `times` times across Practice, One
+ *  word practice and Free Type. Most often first, as the backend sends them. */
+export interface RepeatedTypo {
+  word: string;
+  typed: string;
+  times: number;
+}
+
 export interface StatsResponse {
   words: WordStat[];
+  repeated_typos: RepeatedTypo[];
   typing: TypingStats;
   keys: KeyStat[];
   punctuation: PunctuationStat[];
