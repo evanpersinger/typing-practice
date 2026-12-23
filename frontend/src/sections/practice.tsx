@@ -362,17 +362,17 @@ export function Practice({
               event in as `repeat`, and an event is truthy. */}
           <div className="flex flex-wrap gap-6">
             <button className={START_BUTTON} onClick={() => start()}>
-              Start session
+              Regular practice
             </button>
             <button className={START_BUTTON} onClick={() => start(true)}>
-              Repeat one word
+              One word practice
             </button>
           </div>
           <p className={SESSION_INTRO}>
             These sentences include the words you need to practice. Type one
             sentence at a time. Your results are saved when the session ends,
-            and the stats tab has them. Repeat one word picks one of your weak
-            words and puts it in all 10 sentences.
+            and the stats tab has them. One word practice picks one of your
+            weak words and puts it in all 10 sentences.
           </p>
           {error && <p className="mt-4 text-[#ff7a70]">{error}</p>}
         </>
