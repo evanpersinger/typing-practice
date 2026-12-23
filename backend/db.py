@@ -10,6 +10,7 @@ request, so the practice loop never has to know there's more than one.
 
 from __future__ import annotations
 
+import difflib
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -85,6 +86,18 @@ def active_profile() -> Profile:
     return PROFILES[_active.get()]
 
 
+def correct_chars(sentence: str, typed: str) -> int:
+    """How many characters of `typed` match `sentence`, by a character diff.
+
+    Case doesn't count, the same as the red letters on the Practice board.
+    """
+    # autojunk off: past 200 characters it would skip common letters like spaces
+    matcher = difflib.SequenceMatcher(
+        None, sentence.lower(), typed.lower(), autojunk=False
+    )
+    return sum(block.size for block in matcher.get_matching_blocks())
+
+
 @contextmanager
 def _connect() -> Iterator[sqlite3.Connection]:
     """Commit on success, roll back on error, and always close.
@@ -95,6 +108,8 @@ def _connect() -> Iterator[sqlite3.Connection]:
     """
     conn = sqlite3.connect(active_profile().db)
     conn.row_factory = sqlite3.Row
+    # So the stats queries can grade each drill in SQL
+    conn.create_function("correct_chars", 2, correct_chars, deterministic=True)
     try:
         with conn:
             yield conn
@@ -543,11 +558,14 @@ def get_free_type_stats() -> dict[str, int]:
 
 
 def get_typing_stats(session_id: int | None = None) -> dict[str, int]:
-    """Words-per-minute across timed drills, or just one session's worth.
+    """Words-per-minute and character accuracy across timed drills, or just one
+    session's worth.
 
     The average is total characters over total time, not the mean of the
     per-sentence rates. Averaging the rates would let a four-word sentence
-    count as heavily as a full one, which flatters a fast start.
+    count as heavily as a full one, which flatters a fast start. Mistakes
+    still count toward wpm; `char_accuracy` is where they show, pooled the
+    same way (correct characters over typed characters).
 
     A "word" is five characters, the standard typing-test convention, so this
     stays comparable to any other wpm number you've seen.
@@ -560,6 +578,7 @@ def get_typing_stats(session_id: int | None = None) -> dict[str, int]:
             """
             SELECT COUNT(*)           AS drills,
                    SUM(LENGTH(typed)) AS chars,
+                   SUM(correct_chars(sentence, typed)) AS correct,
                    SUM(duration_ms)   AS total_ms
             FROM drills
             WHERE duration_ms > 0
@@ -572,11 +591,12 @@ def get_typing_stats(session_id: int | None = None) -> dict[str, int]:
     # A skipped sentence has no time and no text, so it's filtered out above.
     # With every row filtered the SUMs come back NULL, hence the early return.
     if not row["drills"]:
-        return {"drills": 0, "avg_wpm": 0}
+        return {"drills": 0, "avg_wpm": 0, "char_accuracy": 0}
 
     return {
         "drills": row["drills"],
         "avg_wpm": round(row["chars"] * 60000 / (5 * row["total_ms"])),
+        "char_accuracy": round(100 * row["correct"] / row["chars"]),
     }
 
 

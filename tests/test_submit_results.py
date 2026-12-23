@@ -135,7 +135,8 @@ def test_an_impossible_duration_is_untimed_not_an_error(duration_ms: int) -> Non
         stats = client.get("/stats", headers=HEADERS).json()["typing"]
 
     assert good.status_code == 200 and bad.status_code == 200
-    assert stats == {"drills": 1, "avg_wpm": round(len(PAYLOAD["results"][0]["typed"]) * 60000 / (5 * 4000))}
+    # char_accuracy: "seperate" is one wrong letter in 28
+    assert stats == {"drills": 1, "avg_wpm": round(len(PAYLOAD["results"][0]["typed"]) * 60000 / (5 * 4000)), "char_accuracy": 96}
 
 
 def test_a_failure_partway_through_punctuation_results_files_nothing(monkeypatch: pytest.MonkeyPatch) -> None:

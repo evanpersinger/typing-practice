@@ -530,7 +530,10 @@ def submit_results(payload: ResultsPayload, profile: Profile):
     # One POST is one sitting, so the session boundary is already here in the
     # request. Nothing has to infer it from timestamps later.
     if not payload.results:
-        return {"new_words": [], "typing": {"drills": 0, "avg_wpm": 0}}
+        return {
+            "new_words": [],
+            "typing": {"drills": 0, "avg_wpm": 0, "char_accuracy": 0},
+        }
     tracked = {row["word"] for row in db.get_all_words()}
     earned: list[dict] = []
 
