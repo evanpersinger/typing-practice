@@ -436,8 +436,10 @@ def get_drills(profile: Profile):
     words = db.get_drilling_words(limit=7) + db.get_mastered_sample(1)
     if not words:
         return {"words": [], "drills": []}
+    # Same floor and count as Punctuation's weak marks: one slip doesn't earn a seat
+    weak_keys = [stat["key"] for stat in db.get_key_stats() if stat["misses"] >= 2][:3]
     try:
-        generated = generate_or_502(lambda: agent.generate_drills(words))
+        generated = generate_or_502(lambda: agent.generate_drills(words, weak_keys))
     except HTTPException as e:
         # Ollama down, no key, nothing usable: the words alone still make a session
         return {
