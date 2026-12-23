@@ -373,7 +373,7 @@ export function Practice({
               </button>
               {/* w-0 min-w-full: the caption wraps to the button's width
                   instead of widening it and pushing the row onto two lines. */}
-              <p className="mt-3 mb-0 w-0 min-w-full text-[1.2rem] leading-[1.4] text-[#78a2c2]">
+              <p className={`${SESSION_INTRO} w-0 min-w-full`}>
                 Picks one of your weak words and puts it in all 10 sentences.
               </p>
             </div>
