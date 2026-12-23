@@ -27,6 +27,9 @@ export interface Drill {
 interface DrillsResponse {
   words: string[];
   drills: Drill[];
+  /** Set when the model failed and `drills` are your words on their own: why,
+   *  ready to show. */
+  fallback?: string;
 }
 
 /** A punctuation sentence. `feature` is the one mark it exercises, in the

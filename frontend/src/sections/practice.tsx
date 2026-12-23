@@ -213,6 +213,9 @@ export function usePractice(
       }
       reset();
       setDrills(data.drills);
+      // Shown under the typing box until the session submits, so you know why
+      // there are no sentences and that the model needs fixing
+      if (data.fallback) setError(data.fallback);
       setPhase("typing");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reach the backend.");
