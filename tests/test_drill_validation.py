@@ -109,6 +109,24 @@ def test_nothing_usable_falls_back_to_the_words_alone(
     assert "no usable sentences" in response.json()["fallback"]
 
 
+def test_keys_missed_twice_reach_the_practice_prompt(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db.record_drill("work kit", "worl lit", 5000)  # k missed twice
+    db.record_drill("the", "thw", 5000)  # e missed once, under the floor
+    prompts: list[str] = []
+
+    def capture(prompt: str, *args: object) -> GeneratedDrills:
+        prompts.append(prompt)
+        return GeneratedDrills(drills=[drill("Keep the two files separate.", "separate")])
+
+    monkeypatch.setattr(agent, "_parse", capture)
+
+    client.get("/drills")
+
+    assert "mistypes these letters: k." in prompts[0]
+
+
 def test_fallback_keeps_each_round_on_its_own_lines() -> None:
     words = ["one", "two", "three", "four", "five", "six"]
 
