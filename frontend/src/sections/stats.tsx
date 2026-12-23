@@ -551,32 +551,6 @@ export function Stats({
           </section>
 
           <section>
-            <h2 className={HEADING}>keys you struggle with</h2>
-            {/* Worst miss rate first, the way the backend sends it. Letters
-                only: spaces and marks are the punctuation table's. */}
-            <table className={TABLE}>
-              <thead>
-                <tr>
-                  <th>key</th>
-                  <th>missed</th>
-                  <th>came up</th>
-                  <th>miss rate</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.keys.map((k) => (
-                  <tr key={k.key}>
-                    <td className="font-mono">{k.key}</td>
-                    <td>{k.misses}</td>
-                    <td>{k.seen}</td>
-                    <td>{k.rate}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-
-          <section>
             <h2 className={HEADING}>punctuation you struggle with</h2>
             {/* Worst first, the way the backend sends it. The three kinds
                 are spelled out rather than named missing/extra/wrong, since
