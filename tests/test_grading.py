@@ -6,6 +6,7 @@ Pure functions, so no database and no fixtures.
 import pytest
 
 from backend.agent import normalize
+from backend.db import correct_chars
 from backend.main import (
     _classify_pair,
     _within_edits,
@@ -223,3 +224,8 @@ def test_dropped_trailing_period_is_a_missing_period(typed: str) -> None:
     assert find_punctuation_misses("We need eggs, milk, and bread.", typed) == [
         ("period", "missing")
     ]
+
+
+def test_correct_chars_skips_wrong_and_extra_letters_but_not_case() -> None:
+    # 18 typed: a lowercase "k" that counts, an extra "p" and an "e" for "a" that don't
+    assert correct_chars("Keep it separate.", "keep it sepparete.") == 16
