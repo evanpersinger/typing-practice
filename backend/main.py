@@ -9,6 +9,7 @@ import logging
 import random
 import re
 import sqlite3
+from collections import Counter
 from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
@@ -138,6 +139,7 @@ FREE_TYPE_POOL = [
 # Add one back only if the misspellings table fills with words you type fine.
 MISSPELL_STRIKES = 3 # how many times to misspell a word before it gets added to weak words
 MAX_MISSPELL_EDITS = 2 # set to avoid counting a different word as a misspell
+REPEATED_TYPO_MIN = 2 # how many times the exact same typo has to happen to show on stats
 
 
 def _within_edits(typed: str, expected: str, cap: int) -> bool:
@@ -259,6 +261,25 @@ def find_misspellings(sentence: str, typed: str) -> list[tuple[str, str]]:
         if typed_words[index] != word:
             found.append((word, typed_words[index]))
     return found
+
+
+def repeated_typos() -> list[dict]:
+    """The same wrong spelling of the same word, made REPEATED_TYPO_MIN times or
+    more, most often first. Counted from what's already saved, so sessions from
+    before this existed count too."""
+    counts: Counter[tuple[str, str]] = Counter()
+    for sentence, typed in db.get_drill_texts():
+        counts.update(find_misspellings(sentence, typed))
+    # Free Type grades on the frontend, so a miss can still normalize to the word
+    for word, typed in db.get_word_misses():
+        typo = normalize(typed)
+        if typo and typo != word:
+            counts[(word, typo)] += 1
+    return [
+        {"word": word, "typed": typo, "times": times}
+        for (word, typo), times in counts.most_common()
+        if times >= REPEATED_TYPO_MIN
+    ]
 
 
 # What a punctuation miss gets filed under. Names rather than the characters
@@ -553,10 +574,12 @@ def remove_practice_word(word: str, profile: Profile):
 @app.get("/stats")
 def get_stats(profile: Profile):
     """Everything the stats tab shows: per-word counters, typing speed, the keys
-    you miss, the letters you swap, and the punctuation you keep missing."""
+    you miss, the letters you swap, the typos you repeat, and the punctuation
+    you keep missing."""
     typos = db.get_word_typos()
     return {
         "words": [{**w, "typos": typos.get(w["word"], [])} for w in db.get_all_words()],
+        "repeated_typos": repeated_typos(),
         "typing": db.get_typing_stats(),
         "keys": db.get_key_stats(),
         "pairs": db.get_swap_stats(),
