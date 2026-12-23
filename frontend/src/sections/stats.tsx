@@ -527,6 +527,30 @@ export function Stats({
           </section>
 
           <section>
+            <h2 className={HEADING}>typos you repeat</h2>
+            {/* Every word you've typed, not just your list, so a habit like
+                "differnet" shows up even when the word was never a target. */}
+            <table className={TABLE}>
+              <thead>
+                <tr>
+                  <th>word</th>
+                  <th>you typed</th>
+                  <th>times</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.repeated_typos.map((t) => (
+                  <tr key={`${t.word}:${t.typed}`}>
+                    <td className="font-mono">{t.word}</td>
+                    <td className="font-mono">{t.typed}</td>
+                    <td>{t.times}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          <section>
             <h2 className={HEADING}>keys you struggle with</h2>
             {/* Worst miss rate first, the way the backend sends it. Letters
                 only: spaces and marks are the punctuation table's. */}
