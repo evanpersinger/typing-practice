@@ -95,7 +95,7 @@ def test_drills_endpoint_only_returns_the_usable_ones(
     assert response.json()["drills"] == [good.model_dump()]
 
 
-def test_nothing_usable_is_a_readable_502(
+def test_nothing_usable_falls_back_to_the_words_alone(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     bad = drill("Please keep the files seperate.", "separate")
@@ -103,8 +103,10 @@ def test_nothing_usable_is_a_readable_502(
 
     response = client.get("/drills")
 
-    assert response.status_code == 502
-    assert "no usable sentences" in response.json()["detail"]
+    assert response.status_code == 200
+    # One word on the list, so one line per round
+    assert response.json()["drills"] == [drill("separate", "separate").model_dump()] * 2
+    assert "no usable sentences" in response.json()["fallback"]
 
 
 def test_every_canned_punctuation_sentence_passes_the_rules() -> None:

@@ -401,6 +401,25 @@ class PunctuationResultsPayload(BaseModel):
     results: list[PunctuationDrillResult] = Field(max_length=MAX_DRILLS_PER_SUBMIT)
 
 
+# A fallback session: lines of this many words, every word in each of this many rounds
+FALLBACK_LINE_WORDS = 4
+FALLBACK_ROUNDS = 2
+
+
+def fallback_drills(words: list[str]) -> list[agent.Drill]:
+    """A session from the words alone, for when the model can't write sentences.
+
+    Each round is shuffled on its own, so a line never holds the same word twice.
+    """
+    drills: list[agent.Drill] = []
+    for _ in range(FALLBACK_ROUNDS):
+        order = random.sample(words, len(words))
+        for start in range(0, len(order), FALLBACK_LINE_WORDS):
+            line = order[start : start + FALLBACK_LINE_WORDS]
+            drills.append(agent.Drill(sentence=" ".join(line), target_words=line))
+    return drills
+
+
 @app.get("/drills")
 def get_drills(profile: Profile):
     """Session start: pick the weakest words and generate sentences for them.
@@ -417,7 +436,15 @@ def get_drills(profile: Profile):
     words = db.get_drilling_words(limit=7) + db.get_mastered_sample(1)
     if not words:
         return {"words": [], "drills": []}
-    generated = generate_or_502(lambda: agent.generate_drills(words))
+    try:
+        generated = generate_or_502(lambda: agent.generate_drills(words))
+    except HTTPException as e:
+        # Ollama down, no key, nothing usable: the words alone still make a session
+        return {
+            "words": words,
+            "drills": [d.model_dump() for d in fallback_drills(words)],
+            "fallback": f"{e.detail} Practicing your words on their own instead.",
+        }
     return {"words": words, "drills": [d.model_dump() for d in generated.drills]}
 
 
