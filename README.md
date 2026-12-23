@@ -17,6 +17,8 @@ It keeps a list of words you misspell, has an LLM write practice sentences aroun
 
 **Punctuation**: Nine sentences per session, each drilling one of 11 punctuation features (commas, semicolons, colons, apostrophes, quotes, and so on). The marks you miss most come first. Case counts, spelling doesn't.
 
+**Stats**: Your speed and accuracy by day, the words, keys and punctuation you miss, and the typos you repeat: any exact wrong spelling of a word you've made twice or more, in any kind of session.
+
 ## Running it
 
 Needs [uv](https://docs.astral.sh/uv/), Node 22 and pnpm.
