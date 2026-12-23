@@ -479,11 +479,11 @@ export function Stats({
               ) : (
                 <div className="flex flex-wrap gap-6">
                   <ProgressChart
-                    title="wpm by day"
+                    title="wpm"
                     points={progress.map((p) => ({ day: p.day, value: p.wpm }))}
                   />
                   <ProgressChart
-                    title="accuracy by day"
+                    title="accuracy"
                     points={progress.map((p) => ({
                       day: p.day,
                       value: p.accuracy,
