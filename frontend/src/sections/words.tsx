@@ -215,7 +215,7 @@ export function Words({
                   }}
                 >
                   <input
-                    className="w-full rounded-md border border-[#4a4f4c] bg-[#1e2220] px-5 py-3 font-mono text-[1.4rem] text-white outline-none placeholder:text-[#7d827e] focus:border-white"
+                    className="w-full rounded-md border border-[#4a4f4c] bg-[#1e2220] px-5 py-3 font-mono text-[1.4rem] text-white outline-none placeholder:text-[#a0a5a1] focus:border-white"
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder="type any word"

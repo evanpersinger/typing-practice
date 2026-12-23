@@ -32,7 +32,8 @@ export const FREE_MISS = "text-[#ff7a70]";
 // A letter you haven't reached yet. White is what you've already typed, so the
 // text fills in ahead of the caret as you go. Same grey as the input
 // placeholder, for the same reason: it reads as text that isn't yours yet.
-export const FREE_PENDING = "text-[#7d827e]";
+// Light enough for 3:1 on WORD_SURFACE, since it's the text you read to type.
+export const FREE_PENDING = "text-[#a0a5a1]";
 
 // Zero-width, so the caret moving through a word doesn't shove the rest of it
 // sideways: the 2px border is cancelled by the 1px margin on either side.
