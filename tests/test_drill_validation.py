@@ -109,22 +109,38 @@ def test_nothing_usable_falls_back_to_the_words_alone(
     assert "no usable sentences" in response.json()["fallback"]
 
 
-def test_keys_missed_twice_reach_the_practice_prompt(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    db.record_drill("work kit", "worl lit", 5000)  # k missed twice
-    db.record_drill("the", "thw", 5000)  # e missed once, under the floor
-    prompts: list[str] = []
+@pytest.fixture
+def prompts(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Every Practice prompt sent, each answered with one usable sentence."""
+    sent: list[str] = []
 
     def capture(prompt: str, *args: object) -> GeneratedDrills:
-        prompts.append(prompt)
+        sent.append(prompt)
         return GeneratedDrills(drills=[drill("Keep the two files separate.", "separate")])
 
     monkeypatch.setattr(agent, "_parse", capture)
+    return sent
+
+
+def test_keys_missed_twice_reach_the_practice_prompt(
+    client: TestClient, prompts: list[str]
+) -> None:
+    db.record_drill("work kit", "worl lit", 5000)  # k missed twice
+    db.record_drill("the", "thw", 5000)  # e missed once, under the floor
 
     client.get("/drills")
 
     assert "mistypes these letters: k." in prompts[0]
+
+
+def test_a_repeat_session_asks_for_one_word_in_ten_sentences(
+    client: TestClient, prompts: list[str]
+) -> None:
+    response = client.get("/drills", params={"repeat": True})
+
+    assert response.json()["words"] == ["separate"]
+    assert prompts[0].startswith("Write 10 ")
+    assert "in every item, each time in a different context: separate." in prompts[0]
 
 
 def test_fallback_keeps_each_round_on_its_own_lines() -> None:
