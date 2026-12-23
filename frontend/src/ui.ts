@@ -16,10 +16,11 @@ export const WORD_SURFACE = "rounded-xl bg-[#4a4f4c]";
 // type needs a dark ground, and this one reads as a solid plate cut from the
 // wall rather than a new colour in the app. Hover is an explicit lighter grey
 // rather than the usual white overlay, since two bg utilities on one element
-// resolve by stylesheet order.
+// resolve by stylesheet order. Sized so Practice's two start buttons fit side
+// by side in the 880px start screen.
 export const START_BUTTON =
-  "cursor-pointer rounded-[10px] border border-white bg-[#2a2e2c] px-20 py-9 " +
-  "text-[3.2rem] text-white no-underline hover:bg-[#4a4f4c]";
+  "cursor-pointer rounded-[10px] border border-white bg-[#2a2e2c] px-10 py-6 " +
+  "text-[2.4rem] text-white no-underline hover:bg-[#4a4f4c]";
 
 // The three letter states, shared by the Free Type board and the practice
 // prompt so a colour means the same thing in both. Named FREE_ because the
