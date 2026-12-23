@@ -240,12 +240,18 @@ function SessionRecap({
         <p className="m-0">
           <b>{pct(correctCount, words.length)}</b> word accuracy
         </p>
-        <p className="m-0">
-          <b>{typing.char_accuracy}%</b> character accuracy
-        </p>
-        <p className="m-0">
-          <b>{typing.avg_wpm}</b> wpm average
-        </p>
+        {/* A One word practice session records no sentences, so it has no
+            speed or character accuracy to show, only the word */}
+        {typing.drills > 0 && (
+          <>
+            <p className="m-0">
+              <b>{typing.char_accuracy}%</b> character accuracy
+            </p>
+            <p className="m-0">
+              <b>{typing.avg_wpm}</b> wpm average
+            </p>
+          </>
+        )}
       </section>
 
       <section>
