@@ -89,7 +89,7 @@ def active_profile() -> Profile:
 
 
 def _char_diff(sentence: str, typed: str) -> difflib.SequenceMatcher[str]:
-    """The character diff behind character accuracy and key stats.
+    """The character diff behind character accuracy and swap stats.
 
     Case doesn't count, the same as the red letters on the Practice board.
     """
@@ -668,36 +668,6 @@ def _practice_diffs() -> list[tuple[str, str, list[Opcode]]]:
     ]
 
 
-def get_key_stats() -> list[dict]:
-    """Each letter you've missed in Practice, worst miss rate first.
-
-    `misses` out of `seen` (how many times it came up), and `rate` as a whole
-    percent. A miss is a letter in the sentence the diff can't match to what you
-    typed. An extra key you hit isn't one: there was no letter you were meant
-    to press.
-    """
-    seen: Counter[str] = Counter()
-    missed: Counter[str] = Counter()
-    for sentence, _, opcodes in _practice_diffs():
-        seen.update(char for char in sentence if char in ascii_lowercase)
-        for tag, i1, i2, _, _ in opcodes:
-            if tag in ("replace", "delete"):
-                missed.update(char for char in sentence[i1:i2] if char in ascii_lowercase)
-
-    stats = [
-        {
-            "key": key,
-            "misses": count,
-            "seen": seen[key],
-            "rate": round(100 * count / seen[key]),
-        }
-        for key, count in missed.items()
-    ]
-    return sorted(
-        stats, key=lambda stat: (stat["misses"] / stat["seen"], stat["misses"]), reverse=True
-    )
-
-
 def _swaps(sentence: str, typed: str, opcodes: list[Opcode]) -> list[str]:
     """Letter pairs in `sentence` that were typed in the wrong order, as the
     sentence spells them.
@@ -729,8 +699,7 @@ def get_swap_stats() -> list[dict]:
     """Letter pairs you've typed in the wrong order in Practice, worst rate first.
 
     `swaps` out of `seen` (how many times the pair came up), and `rate` as a
-    whole percent. Key stats blame only one letter of a swap, whichever the diff
-    happened to drop, so a swapping habit needs its own count.
+    whole percent.
     """
     seen: Counter[str] = Counter()
     swapped: Counter[str] = Counter()
