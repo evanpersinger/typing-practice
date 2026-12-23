@@ -183,7 +183,7 @@ export function Punctuation({
       {phase === "loading" && (
         <>
           <p className="mt-0 mb-7 text-[2.4rem]">Starting session…</p>
-          <div className="size-11 animate-[spin_0.8s_linear_infinite] rounded-full border-[3px] border-transparent border-t-white" />
+          <div className="size-11 animate-[spin_0.8s_linear_infinite] motion-reduce:animate-none rounded-full border-[3px] border-transparent border-t-white" />
         </>
       )}
 

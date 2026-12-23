@@ -429,7 +429,7 @@ export function FreeType({
       {phase === "loading" && (
         <>
           <p className="mt-0 mb-7 text-[2.4rem]">Loading words…</p>
-          <div className="size-11 animate-[spin_0.8s_linear_infinite] rounded-full border-[3px] border-transparent border-t-white" />
+          <div className="size-11 animate-[spin_0.8s_linear_infinite] motion-reduce:animate-none rounded-full border-[3px] border-transparent border-t-white" />
         </>
       )}
 
@@ -515,6 +515,7 @@ export function FreeType({
           <input
             ref={inputRef}
             className="fixed top-0 left-0 size-px opacity-0"
+            aria-label="Type the word"
             value={current}
             onChange={(e) => type(e.target.value)}
             onKeyDown={handleKeyDown}

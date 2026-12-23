@@ -120,6 +120,7 @@ export function SentenceBoard({
       <input
         ref={inputRef}
         className="fixed top-0 left-0 size-px opacity-0"
+        aria-label="Type the sentence"
         value={typed}
         onChange={onChange}
         onKeyDown={onKeyDown}
@@ -398,7 +399,7 @@ export function Practice({
           {/* One white arc on an invisible ring, rather than a white
               circle over a gray one. Same reason everything else here is
               pure white: no gray anywhere. */}
-          <div className="size-11 animate-[spin_0.8s_linear_infinite] rounded-full border-[3px] border-transparent border-t-white" />
+          <div className="size-11 animate-[spin_0.8s_linear_infinite] motion-reduce:animate-none rounded-full border-[3px] border-transparent border-t-white" />
         </>
       )}
 
