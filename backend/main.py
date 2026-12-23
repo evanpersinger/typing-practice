@@ -10,6 +10,7 @@ import random
 import re
 import sqlite3
 from contextlib import asynccontextmanager
+from functools import partial
 from pathlib import Path
 from typing import Annotated
 
@@ -445,13 +446,14 @@ def get_drills(profile: Profile, repeat: bool = False):
         words = db.get_drilling_words(limit=7) + db.get_mastered_sample(1)
     if not words:
         return {"words": [], "drills": []}
-    # Same floor and count as Punctuation's weak marks: one slip doesn't earn a seat
-    weak_keys = [stat["key"] for stat in db.get_key_stats() if stat["misses"] >= 2][:3]
-    count = REPEAT_SENTENCES if repeat else 9
+    if repeat:
+        make = partial(agent.generate_word_drills, words[0], REPEAT_SENTENCES)
+    else:
+        # Same floor and count as Punctuation's weak marks: one slip doesn't earn a seat
+        weak_keys = [s["key"] for s in db.get_key_stats() if s["misses"] >= 2][:3]
+        make = partial(agent.generate_drills, words, weak_keys)
     try:
-        generated = generate_or_502(
-            lambda: agent.generate_drills(words, weak_keys, count)
-        )
+        generated = generate_or_502(make)
     except HTTPException as e:
         # Ollama down, no key, nothing usable: the words alone still make a session
         return {

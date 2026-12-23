@@ -285,20 +285,30 @@ def _usable_drills(drills: list[Drill], count: int) -> list[Drill]:
     return kept[:count]
 
 
+# Shared by every practice prompt, so both kinds of session obey the same rules
+ASCII_RULE = (
+    "Use straight ASCII characters only: no curly quotes or apostrophes, "
+    "no dashes except a hyphen, no accented letters. "
+)
+
+
+def _practice_call(kind: str, words: list[str], prompt: str, count: int) -> GeneratedDrills:
+    """One model call for practice sentences: parse, keep the usable ones, log it."""
+    with _logged_call(kind, words) as call:
+        generated = _parse(prompt, 1000, GeneratedDrills)
+        drills = _usable_drills(generated.drills, count)
+        call.update(raw=generated.drills, kept=drills)
+        if not drills:
+            raise RuntimeError(NO_USABLE_SENTENCES)
+    return GeneratedDrills(drills=drills)
+
+
 def generate_drills(
     words: list[str], weak_keys: Sequence[str] = (), count: int = 9
 ) -> GeneratedDrills:
     """`weak_keys` are the letters you mistype most, worst first. Naming them is
     what reaches words you've never missed, which the word list can't."""
-    # One word is a repeat session, and every kept sentence needs it anyway:
-    # _usable_drills drops any without a target
-    targets = (
-        f"Use this word the user commonly misspells in every item, each time in a "
-        f"different context: {words[0]}. "
-        if len(words) == 1
-        else "Weave in these words the user commonly misspells, spread across the "
-        f"set so each word appears at least once: {', '.join(words)}. "
-    )
+    joined = ", ".join(words)
     focus = (
         f"The user often mistypes these letters: {', '.join(weak_keys)}. Where it "
         "reads naturally, favor other words that use them. "
@@ -309,20 +319,38 @@ def generate_drills(
         f"Write {count} English typing-practice items of mixed length and form: "
         "some short phrases (4-7 words), some medium sentences (8-13), and some longer "
         "ones (13-18). Vary them so the set feels random. "
-        + targets
+        f"Weave in these words the user commonly misspells, spread across the set so "
+        f"each word appears at least once: {joined}. "
         + focus
         + "Keep them everyday and easy to read. "
-        "Use straight ASCII characters only: no curly quotes or apostrophes, "
-        "no dashes except a hyphen, no accented letters. "
-        "For each item, list which of the target words it contains."
+        + ASCII_RULE
+        + "For each item, list which of the target words it contains."
     )
-    with _logged_call("practice", words) as call:
-        generated = _parse(prompt, 1000, GeneratedDrills)
-        drills = _usable_drills(generated.drills, count)
-        call.update(raw=generated.drills, kept=drills)
-        if not drills:
-            raise RuntimeError(NO_USABLE_SENTENCES)
-    return GeneratedDrills(drills=drills)
+    return _practice_call("practice", words, prompt, count)
+
+
+def generate_word_drills(word: str, count: int = 10) -> GeneratedDrills:
+    """One word practice: a single weak word in every sentence.
+
+    Its own prompt because the goal is different: the same word typed right
+    many times over, not a varied set. No weak keys either: with them in,
+    qwen3.5:4b wrote sentences about "keys" for the letter k and left the word
+    out of most of them.
+    """
+    prompt = (
+        f"The user is drilling one word they keep misspelling: {word}. The goal is "
+        "to type it correctly many times in a row, in different surroundings, until "
+        f"the spelling is automatic. Write {count} English sentences of 6 to 14 "
+        f"words. Every sentence must contain {word} exactly as written: not another "
+        "form of it, not a plural, not a different tense. Put it in a different "
+        "place each time (near the start, in the middle, at the end) and in a "
+        "different everyday situation, so no two sentences feel alike. Keep the "
+        "words around it plain and common, so the drilled word is the hardest one "
+        "in each sentence. "
+        + ASCII_RULE
+        + "For each sentence, list the target word."
+    )
+    return _practice_call("word practice", [word], prompt, count)
 
 
 # punctuation practice
