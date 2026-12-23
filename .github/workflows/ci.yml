@@ -29,7 +29,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
-          version: 11
           package_json_file: frontend/package.json
           cache: true
           cache_dependency_path: frontend/pnpm-lock.yaml
