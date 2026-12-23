@@ -12,7 +12,7 @@ import os
 import random
 import re
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -303,26 +303,15 @@ def _practice_call(kind: str, words: list[str], prompt: str, count: int) -> Gene
     return GeneratedDrills(drills=drills)
 
 
-def generate_drills(
-    words: list[str], weak_keys: Sequence[str] = (), count: int = 9
-) -> GeneratedDrills:
-    """`weak_keys` are the letters you mistype most, worst first. Naming them is
-    what reaches words you've never missed, which the word list can't."""
+def generate_drills(words: list[str], count: int = 9) -> GeneratedDrills:
     joined = ", ".join(words)
-    focus = (
-        f"The user often mistypes these letters: {', '.join(weak_keys)}. Where it "
-        "reads naturally, favor other words that use them. "
-        if weak_keys
-        else ""
-    )
     prompt = (
         f"Write {count} English typing-practice items of mixed length and form: "
         "some short phrases (4-7 words), some medium sentences (8-13), and some longer "
         "ones (13-18). Vary them so the set feels random. "
         f"Weave in these words the user commonly misspells, spread across the set so "
         f"each word appears at least once: {joined}. "
-        + focus
-        + "Keep them everyday and easy to read. "
+        "Keep them everyday and easy to read. "
         + ASCII_RULE
         + "For each item, list which of the target words it contains."
     )
@@ -333,9 +322,7 @@ def generate_word_drills(word: str, count: int = 10) -> GeneratedDrills:
     """One word practice: a single weak word in every sentence.
 
     Its own prompt because the goal is different: the same word typed right
-    many times over, not a varied set. No weak keys either: with them in,
-    qwen3.5:4b wrote sentences about "keys" for the letter k and left the word
-    out of most of them.
+    many times over, not a varied set.
     """
     prompt = (
         f"The user is drilling one word they keep misspelling: {word}. The goal is "

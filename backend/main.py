@@ -473,9 +473,7 @@ def get_drills(profile: Profile, repeat: bool = False):
     if repeat:
         make = partial(agent.generate_word_drills, words[0], REPEAT_SENTENCES)
     else:
-        # Same floor and count as Punctuation's weak marks: one slip doesn't earn a seat
-        weak_keys = [s["key"] for s in db.get_key_stats() if s["misses"] >= 2][:3]
-        make = partial(agent.generate_drills, words, weak_keys)
+        make = partial(agent.generate_drills, words)
     try:
         generated = generate_or_502(make)
     except HTTPException as e:
@@ -573,15 +571,14 @@ def remove_practice_word(word: str, profile: Profile):
 
 @app.get("/stats")
 def get_stats(profile: Profile):
-    """Everything the stats tab shows: per-word counters, typing speed, the keys
-    you miss, the letters you swap, the typos you repeat, and the punctuation
-    you keep missing."""
+    """Everything the stats tab shows: per-word counters, typing speed, the
+    letters you swap, the typos you repeat, and the punctuation you keep
+    missing."""
     typos = db.get_word_typos()
     return {
         "words": [{**w, "typos": typos.get(w["word"], [])} for w in db.get_all_words()],
         "repeated_typos": repeated_typos(),
         "typing": db.get_typing_stats(),
-        "keys": db.get_key_stats(),
         "pairs": db.get_swap_stats(),
         "punctuation": db.get_punctuation_stats(),
         "free_type": db.get_free_type_stats(),
