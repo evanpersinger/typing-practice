@@ -376,6 +376,9 @@ class DrillResult(BaseModel):
 
 class ResultsPayload(BaseModel):
     results: list[DrillResult] = Field(max_length=MAX_DRILLS_PER_SUBMIT)
+    # One word practice: only the drilled word's streak and the session itself
+    # are kept, no wpm or accuracy, and no other word is watched
+    one_word: bool = False
 
 
 class WordPayload(BaseModel):
@@ -591,9 +594,10 @@ def submit_results(payload: ResultsPayload, profile: Profile):
         session_id = db.start_session(conn)
 
         for drill in payload.results:
-            db.record_drill(
-                drill.sentence, drill.typed, drill.duration_ms, session_id, conn=conn
-            )
+            if not payload.one_word:
+                db.record_drill(
+                    drill.sentence, drill.typed, drill.duration_ms, session_id, conn=conn
+                )
             graded = grade_drill(drill.sentence, drill.typed, drill.target_words)
             transcript.append(
                 {
@@ -617,6 +621,8 @@ def submit_results(payload: ResultsPayload, profile: Profile):
                 )
                 tracked.add(word.word)
 
+            if payload.one_word:
+                continue
             # Every other word in the sentence. The graded ones above are already
             # on your list; these are the ones nothing was watching, and three
             # misses is what puts one on it.

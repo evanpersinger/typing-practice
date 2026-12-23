@@ -125,6 +125,26 @@ def test_a_full_list_does_not_grow_from_a_session() -> None:
     assert responses[-1].json()["new_words"] == []
 
 
+def test_one_word_practice_keeps_only_the_word_and_the_session() -> None:
+    other_word_missed = {
+        "sentence": "Keep the two files separate.",
+        "typed": "Keep the two fiels separate.",
+        "duration_ms": 4000,
+        "target_words": ["separate"],
+    }
+    payload = {"results": [other_word_missed], "one_word": True}
+
+    with TestClient(app) as client:
+        for _ in range(MISSPELL_STRIKES):  # enough strikes to add "files" normally
+            client.post("/results", json=payload, headers=HEADERS)
+
+    row = next(w for w in db.get_all_words() if w["word"] == "separate")
+    assert (row["attempts"], row["streak"]) == (MISSPELL_STRIKES, MISSPELL_STRIKES)
+    assert "files" not in {w["word"] for w in db.get_all_words()}
+    assert db.get_typing_stats()["drills"] == 0
+    assert len(db.list_sessions()) == MISSPELL_STRIKES
+
+
 @pytest.mark.parametrize("duration_ms", [-5, 10**12, 10**20])
 def test_an_impossible_duration_is_untimed_not_an_error(duration_ms: int) -> None:
     payload = {"results": [{**PAYLOAD["results"][0], "duration_ms": duration_ms}]}
