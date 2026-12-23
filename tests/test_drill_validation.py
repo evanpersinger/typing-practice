@@ -12,7 +12,7 @@ from backend.agent import (
     _usable_drills,
     _usable_punctuation_drills,
 )
-from backend.main import app
+from backend.main import app, fallback_drills
 from backend.test_agent import PUNCTUATION_DRILLS
 
 
@@ -107,6 +107,17 @@ def test_nothing_usable_falls_back_to_the_words_alone(
     # One word on the list, so one line per round
     assert response.json()["drills"] == [drill("separate", "separate").model_dump()] * 2
     assert "no usable sentences" in response.json()["fallback"]
+
+
+def test_fallback_keeps_each_round_on_its_own_lines() -> None:
+    words = ["one", "two", "three", "four", "five", "six"]
+
+    drills = fallback_drills(words)
+
+    # A line crossing into the next round would read [4, 4, 4] and could repeat a word
+    assert [len(d.target_words) for d in drills] == [4, 2, 4, 2]
+    assert sorted(w for d in drills for w in d.target_words) == sorted(words * 2)
+    assert all(d.sentence == " ".join(d.target_words) for d in drills)
 
 
 def test_every_canned_punctuation_sentence_passes_the_rules() -> None:
