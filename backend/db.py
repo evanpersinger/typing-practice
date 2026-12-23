@@ -471,6 +471,36 @@ def get_word_typos() -> dict[str, list[str]]:
     return typos
 
 
+def get_drill_texts() -> list[tuple[str, str]]:
+    """Every Practice sentence and what you typed for it, as saved."""
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT sentence, typed FROM drills WHERE typed != ''"
+        ).fetchall()
+    return [(row["sentence"], row["typed"]) for row in rows]
+
+
+def get_word_misses() -> list[tuple[str, str]]:
+    """Wrong words with no saved sentence around them, as (word, typed): Free
+    Type's, and the attempts of sessions that saved no drills (One word
+    practice). Every other attempt's sentence is in `drills` already, so
+    counting it here as well would count it twice."""
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT word, typed FROM free_type_words
+            WHERE correct = 0 AND typed != ''
+            UNION ALL
+            SELECT word, typed FROM attempts
+            WHERE correct = 0 AND typed != ''
+              AND session_id NOT IN (
+                  SELECT session_id FROM drills WHERE session_id IS NOT NULL
+              )
+            """
+        ).fetchall()
+    return [(row["word"], row["typed"]) for row in rows]
+
+
 def record_drill(
     sentence: str,
     typed: str,
