@@ -290,7 +290,15 @@ def generate_drills(
 ) -> GeneratedDrills:
     """`weak_keys` are the letters you mistype most, worst first. Naming them is
     what reaches words you've never missed, which the word list can't."""
-    joined = ", ".join(words)
+    # One word is a repeat session, and every kept sentence needs it anyway:
+    # _usable_drills drops any without a target
+    targets = (
+        f"Use this word the user commonly misspells in every item, each time in a "
+        f"different context: {words[0]}. "
+        if len(words) == 1
+        else "Weave in these words the user commonly misspells, spread across the "
+        f"set so each word appears at least once: {', '.join(words)}. "
+    )
     focus = (
         f"The user often mistypes these letters: {', '.join(weak_keys)}. Where it "
         "reads naturally, favor other words that use them. "
@@ -301,8 +309,7 @@ def generate_drills(
         f"Write {count} English typing-practice items of mixed length and form: "
         "some short phrases (4-7 words), some medium sentences (8-13), and some longer "
         "ones (13-18). Vary them so the set feels random. "
-        f"Weave in these words the user commonly misspells, spread across the set so "
-        f"each word appears at least once: {joined}. "
+        + targets
         + focus
         + "Keep them everyday and easy to read. "
         "Use straight ASCII characters only: no curly quotes or apostrophes, "

@@ -420,9 +420,14 @@ def fallback_drills(words: list[str]) -> list[agent.Drill]:
     return drills
 
 
+# A repeat session: one weak word, in every one of this many sentences
+REPEAT_SENTENCES = 10
+
+
 @app.get("/drills")
-def get_drills(profile: Profile):
+def get_drills(profile: Profile, repeat: bool = False):
     """Session start: pick the weakest words and generate sentences for them.
+    With `repeat`, one random weak word instead, in every sentence.
 
     Testing skips the word list entirely. There's nothing to be weak at in a
     profile you throw away, so it goes straight to the canned sentences.
@@ -431,15 +436,22 @@ def get_drills(profile: Profile):
         generated = test_agent.generate_drills()
         return {"words": [], "drills": [d.model_dump() for d in generated.drills]}
 
-    # Roughly one target per sentence. Cram more in and the generator has to
-    # double them up, which is what makes a practice sentence read like one.
-    words = db.get_drilling_words(limit=7) + db.get_mastered_sample(1)
+    if repeat:
+        word = db.get_random_drilling_word()
+        words = [word] if word else []
+    else:
+        # Roughly one target per sentence. Cram more in and the generator has to
+        # double them up, which is what makes a practice sentence read like one.
+        words = db.get_drilling_words(limit=7) + db.get_mastered_sample(1)
     if not words:
         return {"words": [], "drills": []}
     # Same floor and count as Punctuation's weak marks: one slip doesn't earn a seat
     weak_keys = [stat["key"] for stat in db.get_key_stats() if stat["misses"] >= 2][:3]
+    count = REPEAT_SENTENCES if repeat else 9
     try:
-        generated = generate_or_502(lambda: agent.generate_drills(words, weak_keys))
+        generated = generate_or_502(
+            lambda: agent.generate_drills(words, weak_keys, count)
+        )
     except HTTPException as e:
         # Ollama down, no key, nothing usable: the words alone still make a session
         return {

@@ -401,6 +401,15 @@ def get_drilling_words(limit: int = 10) -> list[str]:
     return [row["word"] for row in rows]
 
 
+def get_random_drilling_word() -> str | None:
+    """One word off your weak list at random, for a repeat session."""
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT word FROM words WHERE status = 'drilling' ORDER BY RANDOM() LIMIT 1"
+        ).fetchone()
+    return row["word"] if row else None
+
+
 def get_mastered_sample(n: int = 2) -> list[str]:
     """Graduated words that are due for a re-test, so they don't creep back.
 
