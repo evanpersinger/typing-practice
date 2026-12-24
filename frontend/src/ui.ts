@@ -47,6 +47,10 @@ export const FREE_CARET =
 export const SESSION_INTRO =
   "mt-6 max-w-[440px] text-[1.6rem] leading-[1.45] text-[#78a2c2]";
 
+// Section headings on Stats and Progress: separated from body text by weight
+// and size alone, never by dimming. Every bit of body text stays pure white.
+export const HEADING = "mt-0 mb-2.5 text-[1.1rem] font-semibold";
+
 // Zero rather than a dash on an empty denominator: the stats tab always renders
 // its real shape, so you can see what the numbers will look like before you have
 // any. Nothing here divides by zero except a stats page you haven't earned yet.

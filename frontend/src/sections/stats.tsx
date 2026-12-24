@@ -14,11 +14,7 @@ import {
   type TypingStats,
   type WordResult,
 } from "../api";
-import { pct, WORD_SURFACE } from "../ui";
-
-// Section headings: separated from body text by weight and size alone, never by
-// dimming. Every bit of body text stays pure white.
-const HEADING = "mt-0 mb-2.5 text-[1.1rem] font-semibold";
+import { HEADING, pct, WORD_SURFACE } from "../ui";
 
 // Both stats tables. The cell rules stay on the table via [&_th]/[&_td] rather
 // than being repeated on every cell, which is how they read as one rule instead
