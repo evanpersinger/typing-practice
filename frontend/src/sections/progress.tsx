@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { fetchMastery, type MasteryResponse } from "../api";
-import { HEADING } from "../ui";
+import { HEADING, WORD_SURFACE } from "../ui";
 
 // What each mark is for, keyed by the backend's mark names. A mark missing
 // here still gets its bar, under its backend name and with no description.
@@ -51,7 +51,9 @@ const VIEW_ON = `${VIEW_BUTTON} bg-[#c2a878]/15`;
 const VIEW_OFF = `${VIEW_BUTTON} hover:bg-[#c2a878]/8`;
 
 /** A filled bar, `steps` of `total`. The fill is a width percentage set inline,
- *  since Tailwind can only generate classes it can see in the source. */
+ *  since Tailwind can only generate classes it can see in the source. `tall` is
+ *  the one on the wall; the rest sit in a box of the grey its track uses, so
+ *  theirs is darker. */
 function Bar({
   steps,
   total,
@@ -70,7 +72,7 @@ function Bar({
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={steps}
-      className={`${tall ? "h-5" : "h-3"} w-full overflow-hidden rounded-full bg-[#4a4f4c]`}
+      className={`${tall ? "h-5 bg-[#4a4f4c]" : "h-3 bg-[#2a2e2c]"} w-full overflow-hidden rounded-full`}
     >
       <div
         className="h-full rounded-full bg-[#7fb069]"
@@ -109,8 +111,12 @@ type ProgressState = ReturnType<typeof useProgress>;
 const TITLE = "mt-0 mb-2.5 text-[2.6rem] font-semibold";
 const BLURB = "mt-0 mb-4 text-[1.1rem]";
 
-/** One level: its name, how far along it is, what it is if that needs saying,
- *  and its bar. */
+// As many 15rem boxes as fit, which is three at this tab's full width.
+const GRID =
+  "grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-5";
+
+/** One level, a square box: its name, what it is if that needs saying, and at
+ *  the bottom how far along it is and its bar. */
 function Level({
   title,
   about,
@@ -123,14 +129,12 @@ function Level({
   total: number;
 }) {
   return (
-    <section>
-      <div className="flex items-baseline justify-between gap-4">
-        <h3 className={HEADING}>{title}</h3>
-        <span className="text-[1.1rem]">
-          {steps >= total ? "mastered" : `${steps} / ${total}`}
-        </span>
-      </div>
+    <section className={`${WORD_SURFACE} flex aspect-square flex-col p-5`}>
+      <h3 className={HEADING}>{title}</h3>
       {about && <p className="mt-0 mb-3 text-[1.1rem]">{about}</p>}
+      <span className="mt-auto mb-2.5 text-[1.1rem]">
+        {steps >= total ? "mastered" : `${steps} / ${total}`}
+      </span>
       <Bar steps={steps} total={total} label={title} />
     </section>
   );
@@ -183,18 +187,20 @@ export function Progress({
                 <Bar steps={filled} total={total} label="All punctuation" tall />
               </section>
 
-              {marks.map((mark) => {
-                const info = MARKS[mark.mark];
-                return (
-                  <Level
-                    key={mark.mark}
-                    title={info?.title ?? mark.mark}
-                    about={info?.about}
-                    steps={mark.steps}
-                    total={data.steps}
-                  />
-                );
-              })}
+              <div className={GRID}>
+                {marks.map((mark) => {
+                  const info = MARKS[mark.mark];
+                  return (
+                    <Level
+                      key={mark.mark}
+                      title={info?.title ?? mark.mark}
+                      about={info?.about}
+                      steps={mark.steps}
+                      total={data.steps}
+                    />
+                  );
+                })}
+              </div>
             </>
           )}
 
@@ -210,18 +216,20 @@ export function Progress({
                 </p>
               </section>
 
-              {data.words.map((level, i) => (
-                <Level
-                  key={level.letters}
-                  title={
-                    i === data.words.length - 1
-                      ? `${level.letters}+ letter words`
-                      : `${level.letters}-letter words`
-                  }
-                  steps={level.steps}
-                  total={data.word_steps}
-                />
-              ))}
+              <div className={GRID}>
+                {data.words.map((level, i) => (
+                  <Level
+                    key={level.letters}
+                    title={
+                      i === data.words.length - 1
+                        ? `${level.letters}+ letter words`
+                        : `${level.letters}-letter words`
+                    }
+                    steps={level.steps}
+                    total={data.word_steps}
+                  />
+                ))}
+              </div>
             </>
           )}
 
@@ -243,14 +251,16 @@ export function Progress({
                 )}
               </section>
 
-              {data.phrases.map((level) => (
-                <Level
-                  key={level.words}
-                  title={`${level.words}-word sentences`}
-                  steps={level.steps}
-                  total={data.phrase_steps}
-                />
-              ))}
+              <div className={GRID}>
+                {data.phrases.map((level) => (
+                  <Level
+                    key={level.words}
+                    title={`${level.words}-word sentences`}
+                    steps={level.steps}
+                    total={data.phrase_steps}
+                  />
+                ))}
+              </div>
             </>
           )}
         </div>

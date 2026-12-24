@@ -7,7 +7,7 @@
 // than a wash: #4a4f4c is the app's structural grey, and at full strength it
 // gives the words a ground of their own instead of the wall photo's changing
 // one. No border, the fill is the edge. Used by the practice prompt, the Free
-// Type board, and the words table.
+// Type board, the words table, and Progress's boxes.
 export const WORD_SURFACE = "rounded-xl bg-[#4a4f4c]";
 
 // The one action on either start screen, practice and Free Type both. Filled
