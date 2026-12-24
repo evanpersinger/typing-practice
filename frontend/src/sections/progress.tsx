@@ -116,8 +116,9 @@ const BLURB = "mt-0 mb-4 max-w-[880px] text-[1.1rem]";
 const GRID =
   "grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-5";
 
-/** One level, a square box: its name, what it is if that needs saying, and at
- *  the bottom how far along it is and its bar. */
+/** One level in a box as tall as its text: its name and how far along it is,
+ *  what it is if that needs saying, and its bar, at the bottom so the bars in a
+ *  row line up. */
 function Level({
   title,
   about,
@@ -130,13 +131,17 @@ function Level({
   total: number;
 }) {
   return (
-    <section className={`${WORD_SURFACE} flex aspect-square flex-col p-5`}>
-      <h3 className={HEADING}>{title}</h3>
+    <section className={`${WORD_SURFACE} flex flex-col p-5`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className={HEADING}>{title}</h3>
+        <span className="text-[1.1rem] whitespace-nowrap">
+          {steps >= total ? "mastered" : `${steps} / ${total}`}
+        </span>
+      </div>
       {about && <p className="mt-0 mb-3 text-[1.1rem]">{about}</p>}
-      <span className="mt-auto mb-2.5 text-[1.1rem]">
-        {steps >= total ? "mastered" : `${steps} / ${total}`}
-      </span>
-      <Bar steps={steps} total={total} label={title} />
+      <div className="mt-auto">
+        <Bar steps={steps} total={total} label={title} />
+      </div>
     </section>
   );
 }
