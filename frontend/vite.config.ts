@@ -12,8 +12,8 @@ export default defineConfig({
     // backend needs no CORS middleware. The rewrite strips the prefix, since
     // the routes are /stats and /drills, not /api/stats.
     //
-    // Dev-server only. A production build served from a real host would need a
-    // reverse proxy in front of it, or CORS back.
+    // Dev-server only. With `make serve` the backend serves the built frontend
+    // itself and strips the prefix the same way (StripApiPrefix in main.py).
     proxy: {
       "/api": {
         target: "http://localhost:8016",

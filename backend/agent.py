@@ -29,7 +29,7 @@ load_dotenv(BASE_DIR / ".env")  # picks up LLM_PROVIDER and both API keys
 
 logger = logging.getLogger(__name__)
 
-# Model each provider uses for both calls, and the alternatives:
+# Model each provider uses, and the alternatives:
 #
 # Anthropic:
 # claude-opus-4-6            Opus 4.6  - most advanced, most expensive

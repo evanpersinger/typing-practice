@@ -222,7 +222,7 @@ export function usePractice(
   /**
    * Submit the finished sentences.
    *
-   * `count` is how many sentences you actually pressed Enter on. It's the whole
+   * `count` is how many sentences you typed to the end. It's the whole
    * set on a normal run, and fewer when you end early. Only completed sentences
    * are graded: a half-typed one isn't a misspelling, it's an interruption, and
    * counting it would put a word back in rotation you never got to finish.
@@ -260,10 +260,10 @@ export function usePractice(
 
   /** Quit mid-session and keep the sentences you finished.
    *
-   *  A sentence counts once you've pressed Enter on it, so `index` is exactly
+   *  A sentence counts once you've typed it to the end, so `index` is exactly
    *  how many are real. The one on screen and everything after it is dropped.
    *  Quitting on the very first sentence means there's nothing to submit, so we
-   *  skip the round trip and the model call entirely. */
+   *  skip the round trip. */
   function end() {
     stopClock();
     if (index === 0) {

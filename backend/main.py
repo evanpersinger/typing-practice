@@ -832,7 +832,7 @@ def get_mastery(profile: Profile):
 
 @app.get("/sessions/{session_id}")
 def get_session(session_id: int, profile: Profile):
-    """One past session's full recap, same shape the results screen shows live."""
+    """One past session's full recap, for the Stats tab."""
     detail = db.get_session_detail(session_id)
     if detail is None:
         raise HTTPException(status_code=404, detail="session not found")

@@ -87,7 +87,7 @@ def test_a_submit_that_fails_midway_leaves_nothing_behind(
 
     with TestClient(app, raise_server_exceptions=False) as client:
         failed = client.post("/results", json=two_drills, headers={"X-Profile": "testing"})
-        # The frontend drops back to typing on a failure, so Enter resubmits
+        # The frontend drops back to typing on a failure, so you can resubmit
         monkeypatch.setattr(db, "record_result", real_record_result)
         client.post("/results", json=two_drills, headers={"X-Profile": "testing"})
 

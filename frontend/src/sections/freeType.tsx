@@ -247,7 +247,7 @@ export function useFreeType(
    * Grade the word you're on and move the cursor along.
    *
    * Right, and it's done for good. Wrong, and it's dealt back into the board
-   * further down, pushing the last word off so the board stays ten rows. On the
+   * further down, pushing the last word off so the board stays twenty rows. On the
    * third miss it's added to your weak list instead, because Practice takes
    * over from there and there's nothing left to learn from testing it again
    * this sitting.

@@ -643,7 +643,7 @@ def get_typing_stats(session_id: int | None = None) -> dict[str, int]:
     stays comparable to any other wpm number you've seen.
 
     The session filter is a WHERE clause rather than a second function, so the
-    number on the results screen can't drift from the one on the stats tab.
+    number on a past session can't drift from the all-time one.
     """
     with _connect() as conn:
         row = conn.execute(
@@ -772,7 +772,7 @@ def finish_session(
     session_id: int, new_words: list[dict], conn: sqlite3.Connection | None = None
 ) -> None:
     """Record the words a session earned, so a past session pulled up from the
-    Stats tab shows the same additions the results screen showed live."""
+    Stats tab can show them."""
     with _use(conn) as connection:
         for w in new_words:
             connection.execute(
@@ -852,8 +852,8 @@ def get_daily_progress() -> list[dict]:
 
 
 def get_session_detail(session_id: int) -> dict | None:
-    """The full recap for one past session, reconstructed from the DB in the
-    same shape the results screen already renders live after finishing."""
+    """The full recap for one past session, reconstructed from the DB for the
+    Stats tab."""
     with _connect() as conn:
         session = conn.execute(
             "SELECT id, started_at FROM sessions WHERE id = ?",
