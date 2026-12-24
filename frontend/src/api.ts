@@ -243,12 +243,8 @@ export async function addWord(word: string): Promise<AddWordResponse> {
     headers: headers({ "Content-Type": "application/json" }),
     body: JSON.stringify({ word }),
   });
-  if (!res.ok) {
-    // The backend says exactly what's wrong with the word ("One word only…").
-    // That's worth showing; a bare status code isn't.
-    const body = await res.json().catch(() => null);
-    throw new Error(body?.detail ?? `Failed to add word (${res.status})`);
-  }
+  // The backend says exactly what's wrong with the word ("One word only…").
+  if (!res.ok) throw await failure(res, "Failed to add word");
   return res.json();
 }
 
