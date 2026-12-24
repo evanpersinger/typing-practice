@@ -239,17 +239,22 @@ _EDGE_MARKS = re.compile(r"^\W+|\W+$")
 NO_USABLE_SENTENCES = "The model returned no usable sentences. Try again."
 
 
+def strip_marks(raw: str) -> str:
+    """Drop anything that isn't a letter or digit from both ends, and keep the
+    case. Marks inside stay: "can't" and "well-known" are one word each.
+    Punctuation is graded by its own tab, so none of it can fail a word."""
+    return _EDGE_MARKS.sub("", raw)
+
+
 def normalize(raw: str) -> str:
-    """Lowercase, and drop anything that isn't a letter or digit from both ends,
-    so "Separate," and "'separate" both read as "separate". Marks inside stay:
-    "can't" and "well-known" are one word each. Punctuation is graded by its
-    own tab, so none of it can fail a spelling.
+    """strip_marks, lowercased: which word this is, however it was written, so
+    "Separate," and "'separate" both read as "separate".
 
     Defined once for both ends, the check that a target is in its sentence and
     the grader that looks for it in what you typed: a target one accepts has to
     be one the other can find, or the drill grades nothing.
     """
-    return _EDGE_MARKS.sub("", raw.lower())
+    return strip_marks(raw).lower()
 
 
 def _usable_drills(drills: list[Drill], count: int) -> list[Drill]:

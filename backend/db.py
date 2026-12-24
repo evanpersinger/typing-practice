@@ -86,22 +86,12 @@ def active_profile() -> Profile:
     return PROFILES[_active.get()]
 
 
-def _char_diff(sentence: str, typed: str) -> difflib.SequenceMatcher[str]:
-    """The character diff behind character accuracy.
-
-    Case doesn't count, the same as the red letters on the Practice board.
-    """
-    # autojunk off: past 200 characters it would skip common letters like spaces
-    return difflib.SequenceMatcher(
-        None, sentence.lower(), typed.lower(), autojunk=False
-    )
-
-
 def correct_chars(sentence: str, typed: str) -> int:
-    """How many characters of `typed` match `sentence`."""
-    return sum(
-        block.size for block in _char_diff(sentence, typed).get_matching_blocks()
-    )
+    """How many characters of `typed` match `sentence`, case included, the same
+    as the red letters on the Practice board."""
+    # autojunk off: past 200 characters it would skip common letters like spaces
+    matcher = difflib.SequenceMatcher(None, sentence, typed, autojunk=False)
+    return sum(block.size for block in matcher.get_matching_blocks())
 
 
 @contextmanager
@@ -537,26 +527,24 @@ def record_punctuation_drill(
         )
 
 
-def get_graded_sentences() -> list[tuple[str, str, bool]]:
-    """Everything you've typed, oldest first, as (sentence, typed, strict):
-    Practice sentences, Punctuation sentences, and Free Type words. Only
-    Punctuation is strict: Practice ignores case and Free Type's words are
-    all lowercase, so their capitals say nothing about yours."""
+def get_graded_sentences() -> list[tuple[str, str]]:
+    """Everything you've typed, oldest first, as (sentence, typed): Practice
+    sentences, Punctuation sentences, and Free Type words."""
     with _connect() as conn:
         rows = conn.execute(
             """
-            SELECT sentence, typed, 0 AS strict, timestamp, id FROM drills
+            SELECT sentence, typed, timestamp, id FROM drills
             WHERE typed != ''
             UNION ALL
-            SELECT sentence, typed, 1 AS strict, timestamp, id FROM punctuation_drills
+            SELECT sentence, typed, timestamp, id FROM punctuation_drills
             WHERE typed != ''
             UNION ALL
-            SELECT word, typed, 0 AS strict, timestamp, id FROM free_type_words
+            SELECT word, typed, timestamp, id FROM free_type_words
             WHERE typed != ''
             ORDER BY timestamp, id
             """
         ).fetchall()
-    return [(row["sentence"], row["typed"], bool(row["strict"])) for row in rows]
+    return [(row["sentence"], row["typed"]) for row in rows]
 
 
 def record_punctuation_miss(

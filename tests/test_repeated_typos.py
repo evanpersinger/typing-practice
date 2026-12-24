@@ -34,3 +34,19 @@ def test_the_same_typo_is_counted_across_every_kind_of_session() -> None:
     # "fiels" happened once: its sentence and its attempt are the same typo,
     # so it must not be counted twice and reach the threshold.
     assert stats["repeated_typos"] == [{"word": "different", "typed": "differnet", "times": 3}]
+
+
+def test_a_repeated_wrong_case_is_not_a_repeated_typo() -> None:
+    # A miss, but "the" listed as a misspelling of "the" says nothing
+    drill = {
+        "sentence": "The files are here.",
+        "typed": "the files are here.",
+        "duration_ms": 4000,
+        "target_words": ["files"],
+    }
+
+    with TestClient(app) as client:
+        client.post("/results", json={"results": [drill, drill]}, headers=HEADERS)
+        stats = client.get("/stats", headers=HEADERS).json()
+
+    assert stats["repeated_typos"] == []

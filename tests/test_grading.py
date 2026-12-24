@@ -1,4 +1,4 @@
-"""The two grading paths: spelling (Practice) and punctuation.
+"""The two grading paths: words (Practice) and punctuation.
 
 Pure functions, so no database and no fixtures.
 """
@@ -35,8 +35,10 @@ def test_misspelled_word_is_reported_with_what_was_typed() -> None:
     ]
 
 
-def test_case_and_punctuation_do_not_count_as_misspellings() -> None:
-    assert find_misspellings("Separate files.", "SEPARATE files,") == []
+def test_the_wrong_case_is_reported_but_punctuation_is_not() -> None:
+    assert find_misspellings("Separate files.", "SEPARATE files,") == [
+        ("separate", "SEPARATE")
+    ]
 
 
 def test_a_different_word_is_not_a_misspelling() -> None:
@@ -99,10 +101,26 @@ def test_a_misspelled_target_is_wrong_and_records_the_attempt() -> None:
     ]
 
 
-def test_case_and_punctuation_on_the_typed_word_are_ignored() -> None:
-    assert grade("keep the two files SEPARATE") == [
-        {"word": "separate", "typed": "SEPARATE", "correct": True}
+def test_punctuation_on_the_typed_word_is_ignored() -> None:
+    assert grade("Keep the two files separate") == [
+        {"word": "separate", "typed": "separate", "correct": True}
     ]
+
+
+@pytest.mark.parametrize(
+    ("sentence", "typed", "correct"),
+    [
+        ("Separate the files.", "Separate the files.", True),
+        ("Separate the files.", "separate the files.", False),  # a missed shift
+        ("Now separate them.", "Now Separate them.", False),  # an extra one
+    ],
+)
+def test_the_target_has_to_match_the_sentence_case(
+    sentence: str, typed: str, correct: bool
+) -> None:
+    [result] = grade_drill(sentence, typed, ["separate"])
+
+    assert (result.word, result.correct) == ("separate", correct)
 
 
 def test_only_the_targets_are_graded_in_sentence_order() -> None:
@@ -226,6 +244,6 @@ def test_dropped_trailing_period_is_a_missing_period(typed: str) -> None:
     ]
 
 
-def test_correct_chars_skips_wrong_and_extra_letters_but_not_case() -> None:
-    # 18 typed: a lowercase "k" that counts, an extra "p" and an "e" for "a" that don't
-    assert correct_chars("Keep it separate.", "keep it sepparete.") == 16
+def test_correct_chars_skips_wrong_extra_and_wrong_case_letters() -> None:
+    # 18 typed: a "k" for "K", an extra "p" and an "e" for "a" don't count
+    assert correct_chars("Keep it separate.", "keep it sepparete.") == 15

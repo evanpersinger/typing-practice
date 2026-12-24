@@ -11,10 +11,10 @@ HEADERS = {"X-Profile": "testing"}
 
 
 def test_each_mark_gains_a_step_when_right_and_loses_one_when_missed() -> None:
-    # Lowercase "wait": Practice ignores case, so it can't cost a capital
+    # Practice's capitals count the same as Punctuation's
     practice = {
         "sentence": "Wait, then go.",
-        "typed": "wait, then go.",
+        "typed": "Wait, then go.",
         "duration_ms": 4000,
         "target_words": ["then"],
     }
@@ -44,7 +44,7 @@ def test_each_mark_gains_a_step_when_right_and_loses_one_when_missed() -> None:
         "hyphen": 0,
         "colon": 0,
         "semicolon": 0,
-        "capital": 3,
+        "capital": 4,
     }
 
 

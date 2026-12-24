@@ -22,7 +22,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from wordfreq import top_n_list
 
 from backend import agent, db, test_agent
-from backend.agent import normalize
+from backend.agent import normalize, strip_marks
 
 logger = logging.getLogger(__name__)
 
@@ -170,10 +170,10 @@ def _within_edits(typed: str, expected: str, cap: int) -> bool:
 
 
 def _tokens(text: str) -> list[tuple[str, str]]:
-    """(as typed, normalized) for each token that has a word in it. A lone dash
-    or a stray period normalizes to nothing and is left out, so it can't be
-    paired with a word."""
-    pairs = [(raw, normalize(raw)) for raw in text.split()]
+    """(as typed, without its edge punctuation) for each token that has a word in
+    it. A lone dash or a stray period strips to nothing and is left out, so it
+    can't be paired with a word. Case is kept, because the wrong case is a miss."""
+    pairs = [(raw, strip_marks(raw)) for raw in text.split()]
     return [(raw, word) for raw, word in pairs if word]
 
 
@@ -186,7 +186,13 @@ def align_words(expected: list[str], typed: list[str]) -> list[int | None]:
     rather than a shift, so everything after it still lines up. A gap costs 1 and
     so does a near miss, which means pairing two close words always beats
     skipping both (2), and an exact match (0) beats either.
+
+    Case is ignored here only: "SEPARATE" still stands for "separate", and the
+    caller is the one that calls it wrong.
     """
+    expected = [word.lower() for word in expected]
+    typed = [word.lower() for word in typed]
+
     def pair_cost(expected_word: str, typed_word: str) -> int | None:
         if expected_word == typed_word:
             return 0
@@ -227,7 +233,8 @@ def grade_drill(sentence: str, typed: str, target_words: list[str]) -> list[Word
     """How each target word in `sentence` went, in sentence order.
 
     `typed` on a result is the word as you typed it, punctuation and all. A
-    target you skipped comes back with nothing typed and counts as a miss.
+    target you skipped comes back with nothing typed and counts as a miss, and
+    so does one typed in the wrong case.
     """
     expected = _tokens(sentence)
     typed_tokens = _tokens(typed)
@@ -238,15 +245,18 @@ def grade_drill(sentence: str, typed: str, target_words: list[str]) -> list[Word
 
     results: list[WordResult] = []
     for (_, word), index in zip(expected, matched):
-        if word not in targets:
+        if word.lower() not in targets:
             continue
         raw, attempt = typed_tokens[index] if index is not None else ("", "")
-        results.append(WordResult(word=word, typed=raw, correct=attempt == word))
+        results.append(
+            WordResult(word=word.lower(), typed=raw, correct=attempt == word)
+        )
     return results
 
 
 def find_misspellings(sentence: str, typed: str) -> list[tuple[str, str]]:
-    """Words in `sentence` you spelled wrong, as (word, what_you_typed) pairs.
+    """Words in `sentence` you typed wrong, spelling or case, as
+    (word, what_you_typed) pairs.
 
     Only words that pair up with something close to them can be misspelled: a
     word you skipped, or replaced with a different word, is not a typo.
@@ -256,10 +266,10 @@ def find_misspellings(sentence: str, typed: str) -> list[tuple[str, str]]:
 
     found: list[tuple[str, str]] = []
     for word, index in zip(expected, align_words(expected, typed_words)):
-        if index is None or not WORD_PATTERN.match(word):
+        if index is None or not WORD_PATTERN.match(word.lower()):
             continue
         if typed_words[index] != word:
-            found.append((word, typed_words[index]))
+            found.append((word.lower(), typed_words[index]))
     return found
 
 
@@ -267,11 +277,12 @@ def repeated_typos() -> list[dict]:
     """The same wrong spelling of the same word, made REPEATED_TYPO_MIN times or
     more, most often first. Counted from what's already saved, so sessions from
     before this existed count too."""
-    counts: Counter[tuple[str, str]] = Counter()
+    misses = db.get_word_misses()
     for sentence, typed in db.get_drill_texts():
-        counts.update(find_misspellings(sentence, typed))
-    # Free Type grades on the frontend, so a miss can still normalize to the word
-    for word, typed in db.get_word_misses():
+        misses.extend(find_misspellings(sentence, typed))
+    counts: Counter[tuple[str, str]] = Counter()
+    for word, typed in misses:
+        # A miss on case alone normalizes to the word: a miss, but not a spelling
         typo = normalize(typed)
         if typo and typo != word:
             counts[(word, typo)] += 1
@@ -378,7 +389,7 @@ MASTERY_MARKS = [
 ]
 
 
-Typed = list[tuple[str, str, bool]]  # db.get_graded_sentences(), read once per request
+Typed = list[tuple[str, str]]  # db.get_graded_sentences(), read once per request
 
 
 def punctuation_mastery(sentences: Typed) -> list[dict]:
@@ -387,7 +398,7 @@ def punctuation_mastery(sentences: Typed) -> list[dict]:
     A wrong mark counts against the one that belonged there, an extra one
     against itself."""
     steps = dict.fromkeys(MASTERY_MARKS, 0)
-    for sentence, typed, strict in sentences:
+    for sentence, typed in sentences:
         misses = find_punctuation_misses(sentence, typed)
         missed = Counter(mark for mark, _ in misses)
         # Of the marks the sentence had, the ones you didn't type right
@@ -395,8 +406,6 @@ def punctuation_mastery(sentences: Typed) -> list[dict]:
         seen = Counter(_slot_name(char) for char in sentence)
         seen["capital"] = sum(char.isupper() for char in sentence)
         for mark in MASTERY_MARKS:
-            if mark == "capital" and not strict:
-                continue
             right = max(0, seen[mark] - dropped[mark])
             steps[mark] = min(MASTERY_STEPS, max(0, steps[mark] + right - missed[mark]))
     return [{"mark": mark, "steps": steps[mark]} for mark in MASTERY_MARKS]
@@ -409,7 +418,7 @@ MAX_PHRASE_PENALTY = 3  # the most one sentence can cost, however many words wen
 
 def _word_results(sentence: str, typed: str) -> list[tuple[str, bool]]:
     """Each of the sentence's words, and whether you typed it right. One you
-    misspelled or skipped is wrong."""
+    misspelled, skipped, or typed in the wrong case is wrong."""
     expected = [word for _, word in _tokens(sentence)]
     typed_words = [word for _, word in _tokens(typed)]
     matched = align_words(expected, typed_words)
@@ -427,7 +436,7 @@ def phrase_mastery(sentences: Typed) -> list[dict]:
     to the longest you've typed is listed, so a length you've never typed shows
     empty."""
     steps: dict[int, int] = {}
-    for sentence, typed, _ in sentences:
+    for sentence, typed in sentences:
         results = _word_results(sentence, typed)
         length = len(results)
         if length < MIN_PHRASE_WORDS:
@@ -454,7 +463,7 @@ def word_mastery(sentences: Typed) -> list[dict]:
     -1 for each one misspelled or skipped, kept between 0 and WORD_STEPS. Its
     own count, apart from the weak word list and its streaks."""
     steps = dict.fromkeys(range(MIN_WORD_LETTERS, MAX_WORD_LETTERS + 1), 0)
-    for sentence, typed, _ in sentences:
+    for sentence, typed in sentences:
         for word, right in _word_results(sentence, typed):
             letters = min(sum(char.isalpha() for char in word), MAX_WORD_LETTERS)
             if letters < MIN_WORD_LETTERS:
@@ -760,7 +769,7 @@ def submit_results(payload: ResultsPayload, profile: Profile):
                 earned.append(
                     {
                         "word": word,
-                        "reason": f"you've spelled it wrong {MISSPELL_STRIKES} times, "
+                        "reason": f"you've typed it wrong {MISSPELL_STRIKES} times, "
                         f"most recently as '{attempt}'",
                     }
                 )
