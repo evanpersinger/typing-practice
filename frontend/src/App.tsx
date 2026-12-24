@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { setProfile, type Profile } from "./api";
 import { FreeType, useFreeType } from "./sections/freeType";
 import { Practice, usePractice } from "./sections/practice";
+import { Progress, useProgress } from "./sections/progress";
 import { Punctuation, usePunctuation } from "./sections/punctuation";
 import { Stats, useStats } from "./sections/stats";
 import { Words, useWords } from "./sections/words";
@@ -49,6 +50,7 @@ export default function App() {
   // one fetch, one copy, so the two screens can never disagree about it.
   const stats = useStats(setError);
   const words = useWords(setError, stats.refresh);
+  const progress = useProgress(setError);
 
   function chooseProfile(next: Profile) {
     setProfile(next); // every request from here on carries this profile
@@ -56,6 +58,7 @@ export default function App() {
     setTab("practice");
     setError(null);
     stats.reset();
+    progress.reset();
     practice.reset();
     punctuation.reset();
     freeType.reset();
@@ -68,6 +71,7 @@ export default function App() {
     setTab("practice");
     setError(null);
     stats.reset();
+    progress.reset();
     practice.reset();
     punctuation.reset();
     freeType.reset();
@@ -105,11 +109,13 @@ export default function App() {
     await stats.open();
   }
 
-  // The Progress tab. Empty for now: nothing to fetch or show yet.
-  function openRoadmap() {
+  // The Progress tab. Refetched on every open, so the bars include the session
+  // you just finished.
+  async function openRoadmap() {
     leaveSessionTabs();
     setTab("roadmap");
     setError(null);
+    await progress.open();
   }
 
   /** The plain list of what you're working on. Shares the stats endpoint rather
@@ -145,9 +151,9 @@ export default function App() {
         // panel get the full window width. The top margin is the gap under the
         // tab bar, which sits above every screen in the page's column.
         "w-full self-start mt-17"
-      : tab === "stats"
-        ? // Stats reads like a page, not a prompt, so it starts top-left. Same
-          // gap under the tab bar as the other tabs.
+      : tab === "stats" || tab === "roadmap"
+        ? // Stats and Progress read like a page, not a prompt, so they start
+          // top-left. Same gap under the tab bar as the other tabs.
           "mx-0 mt-17 mb-0 w-full max-w-[880px] self-start"
         : tab === "free"
           ? freeType.phase === "typing"
@@ -360,6 +366,8 @@ export default function App() {
         {tab === "free" && <FreeType state={freeType} error={error} />}
 
         {tab === "stats" && <Stats state={stats} error={error} />}
+
+        {tab === "roadmap" && <Progress state={progress} error={error} />}
 
         {tab === "words" && (
           <Words state={words} stats={stats.data} error={error} />
