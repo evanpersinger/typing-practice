@@ -8,14 +8,15 @@ const WORD_COLUMNS = 6;
 const WORD_ROWS = 10;
 const WORD_SLOTS = WORD_COLUMNS * WORD_ROWS;
 
-// Six 173px columns, each fitting a 14-character word. Needs an explicit width
-// (table-fixed is ignored when width is auto) and shrink-0 (otherwise the flex
-// row squeezes the board and clips words).
-const WORD_TABLE_WIDTH = "w-[1095px] shrink-0";
+// Six columns, each fitting a 14-character word. Needs an explicit width
+// (table-fixed is ignored when width is auto), but may shrink below it so the
+// add-a-word panel stays on the page.
+const WORD_TABLE_WIDTH = "w-[1095px] max-w-full min-w-0";
 
 // Padding lives on what's inside a cell, not the cell, so a word's button can
-// fill the whole box and the empty slots keep the same height.
-const CELL_PADDING = "px-2 py-3";
+// fill the whole box and the empty slots keep the same height. None on the
+// sides: words are centred, and it would push a 14-letter one out of its box.
+const CELL_PADDING = "py-3";
 
 /**
  * Adding a word, and the note that comes back from it.
@@ -148,7 +149,9 @@ export function Words({
               add words you're already confident in.
             </p>
 
-            <div className="flex items-start gap-16">
+            {/* Below 90rem the board would have to shrink past a 14-character
+                word to fit beside the panel, so the panel drops under it. */}
+            <div className="flex flex-col items-start gap-x-16 gap-y-8 min-[90rem]:flex-row">
               {/* The count sits inside the board's box, so the box is the
                   wrapper and the table just fills it. */}
               <div
@@ -198,9 +201,8 @@ export function Words({
                 </table>
               </div>
 
-              {/* Fixed rather than w-max: at w-max the panel came out 409px
-                  and the row overflowed the window, clipping words off the
-                  board. The board can't shrink, so the panel gives. */}
+              {/* Fixed rather than w-max: at w-max the panel came out 409px,
+                  which leaves the board too little room for its words. */}
               <div className="w-[230px] shrink-0 grow-0">
                 <p className="mt-0 mb-2.5 text-[1.9rem]">
                   Add words you want to practice
