@@ -307,7 +307,7 @@ def add_word(
             (word, source),
         )
         if cursor.rowcount == 0 and source == "user":
-            # Seeding and the agent leave an ignored word alone; asking for it
+            # Seeding and sessions leave an ignored word alone; asking for it
             # yourself is what brings it back.
             cursor = connection.execute(
                 "UPDATE words SET status = 'drilling', streak = 0 "

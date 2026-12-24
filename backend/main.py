@@ -630,8 +630,8 @@ def add_practice_word(payload: WordPayload, profile: Profile):
 
     Validation lives here rather than in db.py because the rules are about what
     a person is allowed to type into a box, and the answer to breaking one is an
-    HTTP 400. Storage stays unopinionated: seeded and agent-suggested words go
-    in through the same door without passing this check.
+    HTTP 400. Storage stays unopinionated: seeded words and the ones a session
+    earns go in through the same door without passing this check.
     """
     word = payload.word.strip().lower()
     if not word:
@@ -765,11 +765,6 @@ def submit_results(payload: ResultsPayload, profile: Profile):
                     }
                 )
 
-        # Suggestions are recorded, not added. get_drilling_words ranks unattempted
-        # words above everything else, so a word added here would outrank the words
-        # you actually keep missing until you'd practiced it once. Five a session
-        # was enough to fill most of the next session with the model's guesses.
-        # They go on your list when you say so, from the recap.
         db.finish_session(session_id, earned, conn=conn)
     # Every row above is committed by now, so a transcript that can't be written
     # must not fail the request: the retry would record the whole session twice.
