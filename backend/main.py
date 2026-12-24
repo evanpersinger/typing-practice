@@ -399,6 +399,45 @@ def punctuation_mastery() -> list[dict]:
     return [{"mark": mark, "steps": steps[mark]} for mark in MASTERY_MARKS]
 
 
+PHRASE_STEPS = 20  # how many steps fill one phrase length's bar
+MIN_PHRASE_WORDS = 3  # anything shorter isn't a phrase, like Free Type's single words
+MAX_PHRASE_PENALTY = 3  # the most one sentence can cost, however many words went wrong
+
+
+def _wrong_words(sentence: str, typed: str) -> int:
+    """How many of the sentence's words you misspelled or skipped."""
+    expected = [word for _, word in _tokens(sentence)]
+    typed_words = [word for _, word in _tokens(typed)]
+    matched = align_words(expected, typed_words)
+    return sum(
+        index is None or typed_words[index] != word
+        for word, index in zip(expected, matched)
+    )
+
+
+def phrase_mastery() -> list[dict]:
+    """One bar per sentence length in words, from every sentence in the order
+    you typed them: +1 for a sentence with every word right, -1 for each wrong
+    word up to
+    MAX_PHRASE_PENALTY, kept between 0 and PHRASE_STEPS. Punctuation doesn't
+    count here, it has its own bars. Every length from MIN_PHRASE_WORDS to the
+    longest you've typed is listed, so a length you've never typed shows empty."""
+    steps: dict[int, int] = {}
+    for sentence, typed, _ in db.get_graded_sentences():
+        length = len(_tokens(sentence))
+        if length < MIN_PHRASE_WORDS:
+            continue
+        wrong = _wrong_words(sentence, typed)
+        change = 1 if wrong == 0 else -min(wrong, MAX_PHRASE_PENALTY)
+        steps[length] = min(PHRASE_STEPS, max(0, steps.get(length, 0) + change))
+    if not steps:
+        return []
+    return [
+        {"words": length, "steps": steps.get(length, 0)}
+        for length in range(MIN_PHRASE_WORDS, max(steps) + 1)
+    ]
+
+
 # Generous bounds, there only so one request can't carry an absurd amount of text
 # or drills into the grader. A real sentence is a few hundred characters.
 MAX_TEXT_LENGTH = 2000
@@ -755,8 +794,13 @@ def get_progress(profile: Profile):
 @app.get("/mastery")
 def get_mastery(profile: Profile):
     """The Progress tab: how far along each punctuation mark's bar is, out of
-    `steps`."""
-    return {"steps": MASTERY_STEPS, "punctuation": punctuation_mastery()}
+    `steps`, and each phrase length's, out of `phrase_steps`."""
+    return {
+        "steps": MASTERY_STEPS,
+        "punctuation": punctuation_mastery(),
+        "phrase_steps": PHRASE_STEPS,
+        "phrases": phrase_mastery(),
+    }
 
 
 @app.get("/sessions/{session_id}")
