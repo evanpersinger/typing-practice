@@ -12,12 +12,7 @@ const SENTENCE = "abc";
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(fetchDrills).mockResolvedValue({
-    words: ["abc"],
     drills: [{ sentence: SENTENCE, target_words: ["abc"] }],
-  });
-  vi.mocked(submitResults).mockResolvedValue({
-    new_words: [],
-    typing: { drills: 1, avg_wpm: 0, char_accuracy: 100 },
   });
 });
 

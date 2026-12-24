@@ -140,9 +140,8 @@ def prompts(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 def test_one_word_practice_has_its_own_prompt(
     client: TestClient, prompts: list[str]
 ) -> None:
-    response = client.get("/drills", params={"repeat": True})
+    client.get("/drills", params={"repeat": True})
 
-    assert response.json()["words"] == ["separate"]
     assert "drilling one word they keep misspelling: separate." in prompts[0]
     assert "Write 10 " in prompts[0]
 

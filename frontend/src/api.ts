@@ -25,18 +25,14 @@ export interface Drill {
 }
 
 interface DrillsResponse {
-  words: string[];
   drills: Drill[];
   /** Set when the model failed and `drills` are your words on their own: why,
    *  ready to show. */
   fallback?: string;
 }
 
-/** A punctuation sentence. `feature` is the one mark it exercises, in the
- *  catalog's own words. Nothing on the frontend reads it yet. */
 export interface PunctuationDrill {
   sentence: string;
-  feature: string;
 }
 
 interface PunctuationDrillResult {
@@ -115,13 +111,6 @@ export interface StatsResponse {
 export interface NewWord {
   word: string;
   reason: string;
-}
-
-interface AnalysisResponse {
-  new_words: NewWord[];
-  // Speed for the session you just finished, from the same query that backs the
-  // stats tab, so the two numbers can never disagree.
-  typing: TypingStats;
 }
 
 interface AddWordResponse {
@@ -279,14 +268,13 @@ export async function removeWord(word: string): Promise<void> {
 export async function submitResults(
   results: DrillResult[],
   oneWord = false,
-): Promise<AnalysisResponse> {
+): Promise<void> {
   const res = await fetch(`${API_BASE}/results`, {
     method: "POST",
     headers: headers({ "Content-Type": "application/json" }),
     body: JSON.stringify({ results, one_word: oneWord }),
   });
   if (!res.ok) throw new Error(`Failed to submit results (${res.status})`);
-  return res.json();
 }
 
 export async function fetchPunctuationDrills(): Promise<{

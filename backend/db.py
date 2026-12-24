@@ -356,14 +356,12 @@ def clear_misspelling(word: str, conn: sqlite3.Connection | None = None) -> None
         )
 
 
-def seed_from_file(path: Path) -> int:
-    """Load one-word-per-line seed list. Returns how many lines were read."""
+def seed_from_file(path: Path) -> None:
+    """Load one-word-per-line seed list. `add_word` skips the blank lines."""
     if not path.exists():
-        return 0
-    words = [line.strip() for line in path.read_text().splitlines() if line.strip()]
-    for word in words:
-        add_word(word, source="seed")
-    return len(words)
+        return
+    for line in path.read_text().splitlines():
+        add_word(line, source="seed")
 
 
 def count_drilling_words(conn: sqlite3.Connection | None = None) -> int:
@@ -736,7 +734,7 @@ def record_result(
 
 def write_session_transcript(
     drills: list[dict], new_words: list[dict], session_id: int
-) -> Path:
+) -> None:
     """Write one markdown file per session into sessions/ as a running history.
 
     `drills` is a list of
@@ -768,7 +766,6 @@ def write_session_transcript(
         lines.append("")
 
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return path
 
 
 def finish_session(

@@ -570,7 +570,7 @@ def get_drills(profile: Profile, repeat: bool = False):
     """
     if profile == "testing":
         generated = test_agent.generate_drills()
-        return {"words": [], "drills": [d.model_dump() for d in generated.drills]}
+        return {"drills": [d.model_dump() for d in generated.drills]}
 
     if repeat:
         word = db.get_random_drilling_word()
@@ -580,7 +580,7 @@ def get_drills(profile: Profile, repeat: bool = False):
         # double them up, which is what makes a practice sentence read like one.
         words = db.get_drilling_words(limit=7) + db.get_mastered_sample(1)
     if not words:
-        return {"words": [], "drills": []}
+        return {"drills": []}
     if repeat:
         make = partial(agent.generate_word_drills, words[0], REPEAT_SENTENCES)
     else:
@@ -590,11 +590,10 @@ def get_drills(profile: Profile, repeat: bool = False):
     except HTTPException as e:
         # Ollama down, no key, nothing usable: the words alone still make a session
         return {
-            "words": words,
             "drills": [d.model_dump() for d in fallback_drills(words)],
             "fallback": f"{e.detail} Practicing your words on their own instead.",
         }
-    return {"words": words, "drills": [d.model_dump() for d in generated.drills]}
+    return {"drills": [d.model_dump() for d in generated.drills]}
 
 
 @app.get("/punctuation-drills")
@@ -709,10 +708,7 @@ def submit_results(payload: ResultsPayload, profile: Profile):
     # One POST is one sitting, so the session boundary is already here in the
     # request. Nothing has to infer it from timestamps later.
     if not payload.results:
-        return {
-            "new_words": [],
-            "typing": {"drills": 0, "avg_wpm": 0, "char_accuracy": 0},
-        }
+        return {"new_words": []}
     tracked = {row["word"] for row in db.get_all_words()}
     earned: list[dict] = []
 
@@ -783,10 +779,7 @@ def submit_results(payload: ResultsPayload, profile: Profile):
         db.write_session_transcript(transcript, earned, session_id)
     except OSError:
         logger.exception("could not write the transcript for session %s", session_id)
-    return {
-        "new_words": earned,
-        "typing": db.get_typing_stats(session_id),
-    }
+    return {"new_words": earned}
 
 
 @app.post("/punctuation-results")
