@@ -209,9 +209,18 @@ export interface PhraseLevel {
   steps: number;
 }
 
+/** One word length on the Progress tab, in letters: `steps` filled out of the
+ *  response's `word_steps`. The last one also holds every longer word. */
+export interface WordLevel {
+  letters: number;
+  steps: number;
+}
+
 export interface MasteryResponse {
   steps: number;
   punctuation: MarkMastery[];
+  word_steps: number;
+  words: WordLevel[];
   phrase_steps: number;
   phrases: PhraseLevel[];
 }

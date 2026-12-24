@@ -120,7 +120,7 @@ function Level({
 }
 
 /** Where you're at: one bar for all of punctuation and a level per mark, then
- *  a level per sentence length. */
+ *  a level per word length and per sentence length. */
 export function Progress({
   state,
   error,
@@ -162,6 +162,29 @@ export function Progress({
               />
             );
           })}
+
+          <section>
+            <h2 className={TITLE}>Word length</h2>
+            <p className={BLURB}>
+              How well you spell as words get longer, from every word you type in
+              Practice, Punctuation and Free Type. Each word typed right moves its
+              length's bar up a step, and each one misspelled or skipped moves it
+              back one. Separate from your weak words list.
+            </p>
+          </section>
+
+          {data.words.map((level, i) => (
+            <Level
+              key={level.letters}
+              title={
+                i === data.words.length - 1
+                  ? `${level.letters}+ letter words`
+                  : `${level.letters}-letter words`
+              }
+              steps={level.steps}
+              total={data.word_steps}
+            />
+          ))}
 
           <section>
             <h2 className={TITLE}>Phrase length</h2>
