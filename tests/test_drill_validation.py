@@ -54,6 +54,21 @@ def test_a_drill_the_grader_could_not_use_is_dropped(bad: Drill) -> None:
     assert _usable_drills([bad], 9) == []
 
 
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Keep them separate.\n",  # the typing box can't hold a line break
+        "Keep them separate. ",
+        "Keep  them separate.",
+        "Keep them\nseparate.",
+    ],
+)
+def test_stray_whitespace_in_a_drill_is_cleaned_up(sentence: str) -> None:
+    result = _usable_drills([drill(sentence, "separate")], 9)
+
+    assert result == [drill("Keep them separate.", "separate")]
+
+
 def test_a_repeated_sentence_is_dropped_and_the_first_kept() -> None:
     first = drill("Keep the two files separate.", "separate")
     repeat = drill("keep the two files separate.", "separate")

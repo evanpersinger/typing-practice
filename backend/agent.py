@@ -264,15 +264,16 @@ def _usable_drills(drills: list[Drill], count: int) -> list[Drill]:
     means the drill grades nothing, and it usually means the model wrote the word
     wrong or in another form, which is worse: the sentence would teach it.
     Whether a drill was good enough to keep isn't something to retry for, so
-    this only filters.
+    this only filters. Stray whitespace is cleaned up rather than dropped: the
+    typing box can't hold a line break, so a sentence with one can't be finished.
     """
     kept: list[Drill] = []
     seen: set[str] = set()
     for drill in drills:
-        in_sentence = {normalize(token) for token in drill.sentence.split()}
+        sentence = " ".join(drill.sentence.split())
+        in_sentence = {normalize(token) for token in sentence.split()}
         targets = [normalize(target) for target in drill.target_words]
-        sentence = drill.sentence.strip().lower()
-        if not drill.sentence.isascii():
+        if not sentence.isascii():
             reason = "it has a character a keyboard can't type"
         elif not targets:
             reason = "it has no target words"
@@ -280,11 +281,11 @@ def _usable_drills(drills: list[Drill], count: int) -> list[Drill]:
             reason = "it has an empty target word"
         elif not all(target in in_sentence for target in targets):
             reason = "a target word is not in the sentence"
-        elif sentence in seen:
+        elif sentence.lower() in seen:
             reason = "it repeats an earlier sentence"
         else:
-            seen.add(sentence)
-            kept.append(drill)
+            seen.add(sentence.lower())
+            kept.append(drill.model_copy(update={"sentence": sentence}))
             continue
         logger.warning("dropped a practice sentence, %s: %r", reason, drill.sentence)
     return kept[:count]
