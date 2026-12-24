@@ -195,6 +195,24 @@ export async function fetchProgress(): Promise<DayProgress[]> {
   return data.days;
 }
 
+/** One punctuation mark's bar on the Progress tab: `steps` filled out of the
+ *  response's `steps`, in the order the tab shows them. */
+export interface MarkMastery {
+  mark: string;
+  steps: number;
+}
+
+export interface MasteryResponse {
+  steps: number;
+  punctuation: MarkMastery[];
+}
+
+export async function fetchMastery(): Promise<MasteryResponse> {
+  const res = await fetch(`${API_BASE}/mastery`, { headers: headers() });
+  if (!res.ok) throw new Error(`Failed to load your progress (${res.status})`);
+  return res.json();
+}
+
 export async function fetchSessionDetail(id: number): Promise<SessionDetail> {
   const res = await fetch(`${API_BASE}/sessions/${id}`, { headers: headers() });
   if (!res.ok) throw new Error(`Failed to load that session (${res.status})`);
