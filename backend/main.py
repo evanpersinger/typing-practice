@@ -378,13 +378,16 @@ MASTERY_MARKS = [
 ]
 
 
-def punctuation_mastery() -> list[dict]:
+Typed = list[tuple[str, str, bool]]  # db.get_graded_sentences(), read once per request
+
+
+def punctuation_mastery(sentences: Typed) -> list[dict]:
     """Each mark's bar, from every sentence in the order you typed them: +1 for
     each one typed right, -1 for each miss, kept between 0 and MASTERY_STEPS.
     A wrong mark counts against the one that belonged there, an extra one
     against itself."""
     steps = dict.fromkeys(MASTERY_MARKS, 0)
-    for sentence, typed, strict in db.get_graded_sentences():
+    for sentence, typed, strict in sentences:
         misses = find_punctuation_misses(sentence, typed)
         missed = Counter(mark for mark, _ in misses)
         # Of the marks the sentence had, the ones you didn't type right
@@ -404,30 +407,32 @@ MIN_PHRASE_WORDS = 3  # anything shorter isn't a phrase, like Free Type's single
 MAX_PHRASE_PENALTY = 3  # the most one sentence can cost, however many words went wrong
 
 
-def _wrong_words(sentence: str, typed: str) -> int:
-    """How many of the sentence's words you misspelled or skipped."""
+def _word_results(sentence: str, typed: str) -> list[tuple[str, bool]]:
+    """Each of the sentence's words, and whether you typed it right. One you
+    misspelled or skipped is wrong."""
     expected = [word for _, word in _tokens(sentence)]
     typed_words = [word for _, word in _tokens(typed)]
     matched = align_words(expected, typed_words)
-    return sum(
-        index is None or typed_words[index] != word
+    return [
+        (word, index is not None and typed_words[index] == word)
         for word, index in zip(expected, matched)
-    )
+    ]
 
 
-def phrase_mastery() -> list[dict]:
+def phrase_mastery(sentences: Typed) -> list[dict]:
     """One bar per sentence length in words, from every sentence in the order
     you typed them: +1 for a sentence with every word right, -1 for each wrong
-    word up to
-    MAX_PHRASE_PENALTY, kept between 0 and PHRASE_STEPS. Punctuation doesn't
-    count here, it has its own bars. Every length from MIN_PHRASE_WORDS to the
-    longest you've typed is listed, so a length you've never typed shows empty."""
+    word up to MAX_PHRASE_PENALTY, kept between 0 and PHRASE_STEPS. Punctuation
+    doesn't count here, it has its own bars. Every length from MIN_PHRASE_WORDS
+    to the longest you've typed is listed, so a length you've never typed shows
+    empty."""
     steps: dict[int, int] = {}
-    for sentence, typed, _ in db.get_graded_sentences():
-        length = len(_tokens(sentence))
+    for sentence, typed, _ in sentences:
+        results = _word_results(sentence, typed)
+        length = len(results)
         if length < MIN_PHRASE_WORDS:
             continue
-        wrong = _wrong_words(sentence, typed)
+        wrong = sum(not right for _, right in results)
         change = 1 if wrong == 0 else -min(wrong, MAX_PHRASE_PENALTY)
         steps[length] = min(PHRASE_STEPS, max(0, steps.get(length, 0) + change))
     if not steps:
@@ -436,6 +441,27 @@ def phrase_mastery() -> list[dict]:
         {"words": length, "steps": steps.get(length, 0)}
         for length in range(MIN_PHRASE_WORDS, max(steps) + 1)
     ]
+
+
+WORD_STEPS = 100  # how many steps fill one word length's bar
+MIN_WORD_LETTERS = 3  # "a", "to" and the like are too short to say anything
+MAX_WORD_LETTERS = 12  # longer words are rare, so they share the last bar
+
+
+def word_mastery(sentences: Typed) -> list[dict]:
+    """One bar per word length in letters, from every word you've typed in
+    Practice, Punctuation and Free Type, in order: +1 for each word typed right,
+    -1 for each one misspelled or skipped, kept between 0 and WORD_STEPS. Its
+    own count, apart from the weak word list and its streaks."""
+    steps = dict.fromkeys(range(MIN_WORD_LETTERS, MAX_WORD_LETTERS + 1), 0)
+    for sentence, typed, _ in sentences:
+        for word, right in _word_results(sentence, typed):
+            letters = min(sum(char.isalpha() for char in word), MAX_WORD_LETTERS)
+            if letters < MIN_WORD_LETTERS:
+                continue
+            change = 1 if right else -1
+            steps[letters] = min(WORD_STEPS, max(0, steps[letters] + change))
+    return [{"letters": letters, "steps": count} for letters, count in steps.items()]
 
 
 # Generous bounds, there only so one request can't carry an absurd amount of text
@@ -794,12 +820,16 @@ def get_progress(profile: Profile):
 @app.get("/mastery")
 def get_mastery(profile: Profile):
     """The Progress tab: how far along each punctuation mark's bar is, out of
-    `steps`, and each phrase length's, out of `phrase_steps`."""
+    `steps`, each word length's, out of `word_steps`, and each phrase length's,
+    out of `phrase_steps`."""
+    sentences = db.get_graded_sentences()
     return {
         "steps": MASTERY_STEPS,
-        "punctuation": punctuation_mastery(),
+        "punctuation": punctuation_mastery(sentences),
+        "word_steps": WORD_STEPS,
+        "words": word_mastery(sentences),
         "phrase_steps": PHRASE_STEPS,
-        "phrases": phrase_mastery(),
+        "phrases": phrase_mastery(sentences),
     }
 
 
