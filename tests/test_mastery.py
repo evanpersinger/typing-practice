@@ -76,3 +76,28 @@ def test_each_phrase_length_gains_a_step_when_clean_and_loses_one_per_wrong_word
         {"words": 4, "steps": 1},
         {"words": 5, "steps": 0},
     ]
+
+
+def test_each_word_length_gains_a_step_when_right_and_loses_one_when_wrong() -> None:
+    # "I" is too short to count, and "international" shares the 12+ bar
+    practice = {
+        "sentence": "I keep the international files separate.",
+        "typed": "I keep the international fiels separate.",
+        "duration_ms": 4000,
+        "target_words": ["separate"],
+    }
+    free_type = [
+        {"word": "about", "typed": "about", "correct": True, "duration_ms": 1000},
+        {"word": "which", "typed": "whcih", "correct": False, "duration_ms": 1000},
+    ]
+
+    with TestClient(app) as client:
+        client.post("/results", json={"results": [practice]}, headers=HEADERS)
+        for word in free_type:
+            client.post("/free-type-words", json=word, headers=HEADERS)
+        body = client.get("/mastery", headers=HEADERS).json()
+
+    steps = {level["letters"]: level["steps"] for level in body["words"]}
+    assert body["word_steps"] == 100
+    # 5 letters: "fiels" -1 on an empty bar, "about" +1, then "whcih" -1
+    assert steps == {3: 1, 4: 1, 5: 0, 6: 0, 7: 0, 8: 1, 9: 0, 10: 0, 11: 0, 12: 1}
