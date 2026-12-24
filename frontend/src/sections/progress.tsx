@@ -51,18 +51,16 @@ const VIEW_ON = `${VIEW_BUTTON} bg-[#c2a878]/15`;
 const VIEW_OFF = `${VIEW_BUTTON} hover:bg-[#c2a878]/8`;
 
 /** A filled bar, `steps` of `total`. The fill is a width percentage set inline,
- *  since Tailwind can only generate classes it can see in the source. `count`
- *  writes the steps over the bar, and the green is dark enough for white text. */
+ *  since Tailwind can only generate classes it can see in the source. The steps
+ *  are written over the bar, and the green is dark enough for white text. */
 function Bar({
   steps,
   total,
   label,
-  count = false,
 }: {
   steps: number;
   total: number;
   label: string;
-  count?: boolean;
 }) {
   return (
     <div
@@ -75,13 +73,11 @@ function Bar({
     >
       <div
         className="h-full rounded-full bg-[#4d7a3a]"
-        style={{ width: `${total ? (100 * steps) / total : 0}%` }}
+        style={{ width: `${(100 * steps) / total}%` }}
       />
-      {count && (
-        <span className="absolute inset-0 flex items-center justify-center text-[1rem] leading-none">
-          {steps >= total ? "mastered" : `${steps} / ${total}`}
-        </span>
-      )}
+      <span className="absolute inset-0 flex items-center justify-center text-[1rem] leading-none">
+        {steps >= total ? "mastered" : `${steps} / ${total}`}
+      </span>
     </div>
   );
 }
@@ -138,14 +134,14 @@ function Level({
       <h3 className={HEADING}>{title}</h3>
       {about && <p className="mt-0 mb-3 text-[1.1rem]">{about}</p>}
       <div className="mt-auto">
-        <Bar steps={steps} total={total} label={title} count />
+        <Bar steps={steps} total={total} label={title} />
       </div>
     </section>
   );
 }
 
-/** Where you're at, one section at a time: punctuation (one bar for all of it
- *  and a level per mark), a level per word length, or one per sentence length. */
+/** Where you're at, one section at a time: a level per punctuation mark, per
+ *  word length, or per sentence length. */
 export function Progress({
   state,
   error,
@@ -154,10 +150,6 @@ export function Progress({
   error: string | null;
 }) {
   const { data, view, setView } = state;
-  const marks = data?.punctuation ?? [];
-  const total = data ? data.steps * marks.length : 0;
-  const filled = marks.reduce((sum, mark) => sum + mark.steps, 0);
-  const overall = total ? Math.round((100 * filled) / total) : 0;
 
   return (
     <>
@@ -183,16 +175,14 @@ export function Progress({
               <section>
                 <h2 className={TITLE}>Punctuation</h2>
                 <p className={BLURB}>
-                  {overall}% of the way to mastering every mark. Every mark you
-                  type right in Practice, Punctuation or Free Type moves its bar
-                  up a step, and every miss moves it back one. A full bar is
-                  mastered.
+                  Every mark you type right in Practice, Punctuation or Free Type
+                  moves its bar up a step, and every miss moves it back one. A
+                  full bar is mastered.
                 </p>
-                <Bar steps={filled} total={total} label="All punctuation" />
               </section>
 
               <div className={GRID}>
-                {marks.map((mark) => {
+                {data.punctuation.map((mark) => {
                   const info = MARKS[mark.mark];
                   return (
                     <Level
