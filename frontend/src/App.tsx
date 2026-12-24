@@ -146,14 +146,15 @@ export default function App() {
   // centered, so a sentence you're typing lands under your eyes. Loading holds
   // the start screen's position, since it's still the start screen on display.
   const cardClass =
-    tab === "words"
+    tab === "words" || tab === "roadmap"
       ? // Uncapped, unlike every other screen, so the board and the add-a-word
-        // panel get the full window width. The top margin is the gap under the
-        // tab bar, which sits above every screen in the page's column.
+        // panel, and Progress's boxes, get the full window width. The top margin
+        // is the gap under the tab bar, which sits above every screen in the
+        // page's column.
         "w-full self-start mt-17"
-      : tab === "stats" || tab === "roadmap"
-        ? // Stats and Progress read like a page, not a prompt, so they start
-          // top-left. Same gap under the tab bar as the other tabs.
+      : tab === "stats"
+        ? // Stats reads like a page, not a prompt, so it starts top-left. Same
+          // gap under the tab bar as the other tabs.
           "mx-0 mt-17 mb-0 w-full max-w-[880px] self-start"
         : tab === "free"
           ? freeType.phase === "typing"

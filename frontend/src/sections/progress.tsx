@@ -109,9 +109,10 @@ type ProgressState = ReturnType<typeof useProgress>;
 // Bigger than the per-level headings, same as Stats' Total: each labels
 // everything under it.
 const TITLE = "mt-0 mb-2.5 text-[2.6rem] font-semibold";
-const BLURB = "mt-0 mb-4 text-[1.1rem]";
+// Capped where the tab isn't: a line of text the width of the window is hard to read.
+const BLURB = "mt-0 mb-4 max-w-[880px] text-[1.1rem]";
 
-// As many 15rem boxes as fit, which is three at this tab's full width.
+// As many boxes as fit at 15rem or wider, stretched to fill the row.
 const GRID =
   "grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-5";
 
