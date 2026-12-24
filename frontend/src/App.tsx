@@ -9,8 +9,8 @@ import { Words, useWords } from "./sections/words";
 
 type Tab = "practice" | "punctuation" | "stats" | "words" | "free" | "roadmap";
 
-// The four nav buttons. Boxes rather than underlined text, so the active one is
-// a faint fill instead of a border: the border is on all four now. Only the
+// The six nav buttons. Boxes rather than underlined text, so the active one is
+// a faint fill instead of a border: the border is on all six now. Only the
 // inactive ones take a hover fill, since two bg utilities on one element resolve
 // by stylesheet order and the active tab would flicker lighter on hover.
 // Warm sand rather than white, so the chrome you navigate with never reads as
@@ -181,8 +181,7 @@ export default function App() {
               // because of the size the sentence is set at: at the usual 880px an
               // ordinary sentence broke over four lines.
               "m-auto w-full max-w-[1200px]"
-            : // The recap is a table and a couple of headings, so it keeps the
-              // width the rest of the app reads at.
+            : // Submitting: one line, at the width the rest of the app reads at.
               "m-auto w-full max-w-[880px]";
 
   // Each mode says its own piece, and only while you're not typing: mid-sentence

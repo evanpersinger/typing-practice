@@ -186,7 +186,6 @@ export function useFreeType(
     } else if (top < margin) {
       window.scrollBy({ top: top - margin });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, phase, activeRow]);
 
   /** Total clock time so far, including the stretch that's running now. */
