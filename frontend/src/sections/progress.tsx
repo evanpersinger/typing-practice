@@ -35,6 +35,21 @@ const MARKS: Partial<Record<string, { title: string; about: string }>> = {
   },
 };
 
+// The three sections, one on screen at a time, in button order.
+const VIEWS = [
+  { id: "punctuation", label: "Punctuation" },
+  { id: "words", label: "Word length" },
+  { id: "sentences", label: "Sentence length" },
+] as const;
+type View = (typeof VIEWS)[number]["id"];
+
+// The tab bar's boxes, a size down, since these sit under it.
+const VIEW_BUTTON =
+  "cursor-pointer rounded-lg border border-[#c2a878] px-4 py-1.5 " +
+  "text-[1.2rem] whitespace-nowrap text-[#c2a878] no-underline";
+const VIEW_ON = `${VIEW_BUTTON} bg-[#c2a878]/15`;
+const VIEW_OFF = `${VIEW_BUTTON} hover:bg-[#c2a878]/8`;
+
 /** A filled bar, `steps` of `total`. The fill is a width percentage set inline,
  *  since Tailwind can only generate classes it can see in the source. */
 function Bar({
@@ -69,6 +84,7 @@ function Bar({
  *  the tab, so it always includes the session you just finished. */
 export function useProgress(setError: (message: string | null) => void) {
   const [data, setData] = useState<MasteryResponse | null>(null);
+  const [view, setView] = useState<View>("punctuation");
 
   async function open() {
     try {
@@ -80,9 +96,10 @@ export function useProgress(setError: (message: string | null) => void) {
 
   function reset() {
     setData(null);
+    setView("punctuation");
   }
 
-  return { data, open, reset };
+  return { data, view, setView, open, reset };
 }
 
 type ProgressState = ReturnType<typeof useProgress>;
@@ -119,8 +136,8 @@ function Level({
   );
 }
 
-/** Where you're at: one bar for all of punctuation and a level per mark, then
- *  a level per word length and per sentence length. */
+/** Where you're at, one section at a time: punctuation (one bar for all of it
+ *  and a level per mark), a level per word length, or one per sentence length. */
 export function Progress({
   state,
   error,
@@ -128,7 +145,7 @@ export function Progress({
   state: ProgressState;
   error: string | null;
 }) {
-  const { data } = state;
+  const { data, view, setView } = state;
   const marks = data?.punctuation ?? [];
   const total = data ? data.steps * marks.length : 0;
   const filled = marks.reduce((sum, mark) => sum + mark.steps, 0);
@@ -140,75 +157,102 @@ export function Progress({
 
       {data && (
         <div className="flex flex-col gap-8">
-          <section>
-            <h2 className={TITLE}>Punctuation</h2>
-            <p className={BLURB}>
-              {overall}% of the way to mastering every mark. Every mark you type
-              right in Practice, Punctuation or Free Type moves its bar up a step,
-              and every miss moves it back one. A full bar is mastered.
-            </p>
-            <Bar steps={filled} total={total} label="All punctuation" tall />
-          </section>
+          <div className="flex flex-wrap gap-3">
+            {VIEWS.map(({ id, label }) => (
+              <button
+                key={id}
+                className={view === id ? VIEW_ON : VIEW_OFF}
+                aria-pressed={view === id}
+                onClick={() => setView(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
-          {marks.map((mark) => {
-            const info = MARKS[mark.mark];
-            return (
-              <Level
-                key={mark.mark}
-                title={info?.title ?? mark.mark}
-                about={info?.about}
-                steps={mark.steps}
-                total={data.steps}
-              />
-            );
-          })}
+          {view === "punctuation" && (
+            <>
+              <section>
+                <h2 className={TITLE}>Punctuation</h2>
+                <p className={BLURB}>
+                  {overall}% of the way to mastering every mark. Every mark you
+                  type right in Practice, Punctuation or Free Type moves its bar
+                  up a step, and every miss moves it back one. A full bar is
+                  mastered.
+                </p>
+                <Bar steps={filled} total={total} label="All punctuation" tall />
+              </section>
 
-          <section>
-            <h2 className={TITLE}>Word length</h2>
-            <p className={BLURB}>
-              How well you spell as words get longer, from every word you type in
-              Practice, Punctuation and Free Type. Each word typed right moves its
-              length's bar up a step, and each one misspelled or skipped moves it
-              back one. Separate from your weak words list.
-            </p>
-          </section>
+              {marks.map((mark) => {
+                const info = MARKS[mark.mark];
+                return (
+                  <Level
+                    key={mark.mark}
+                    title={info?.title ?? mark.mark}
+                    about={info?.about}
+                    steps={mark.steps}
+                    total={data.steps}
+                  />
+                );
+              })}
+            </>
+          )}
 
-          {data.words.map((level, i) => (
-            <Level
-              key={level.letters}
-              title={
-                i === data.words.length - 1
-                  ? `${level.letters}+ letter words`
-                  : `${level.letters}-letter words`
-              }
-              steps={level.steps}
-              total={data.word_steps}
-            />
-          ))}
+          {view === "words" && (
+            <>
+              <section>
+                <h2 className={TITLE}>Word length</h2>
+                <p className={BLURB}>
+                  How well you type as words get longer, from every word you type
+                  in Practice, Punctuation and Free Type. Each word typed right
+                  moves its length's bar up a step, and each one you get wrong or
+                  skip moves it back one. Separate from your weak words list.
+                </p>
+              </section>
 
-          <section>
-            <h2 className={TITLE}>Phrase length</h2>
-            <p className={BLURB}>
-              How well you hold up as sentences get longer, from every Practice
-              and Punctuation sentence. A sentence with every word right moves its
-              length's bar up a step. Each word you misspell or skip moves it back
-              one, up to three a sentence. Punctuation doesn't count here.
-            </p>
-            {data.phrases.length === 0 && (
-              <p className={BLURB}>
-                Finish a Practice or Punctuation session to see this.
-              </p>
-            )}
-          </section>
+              {data.words.map((level, i) => (
+                <Level
+                  key={level.letters}
+                  title={
+                    i === data.words.length - 1
+                      ? `${level.letters}+ letter words`
+                      : `${level.letters}-letter words`
+                  }
+                  steps={level.steps}
+                  total={data.word_steps}
+                />
+              ))}
+            </>
+          )}
 
-          {data.phrases.map((level) => (
-            <Level
-              key={level.words}
-              title={`${level.words}-word phrases`}
-              steps={level.steps}
-              total={data.phrase_steps}
-            />
-          ))}
+          {view === "sentences" && (
+            <>
+              <section>
+                <h2 className={TITLE}>Sentence length</h2>
+                <p className={BLURB}>
+                  How well you hold up as sentences get longer, from every
+                  Practice and Punctuation sentence. A sentence with every word
+                  right moves its length's bar up a step. Each word you get wrong
+                  or skip moves it back one, up to three a sentence. Punctuation
+                  doesn't count here.
+                </p>
+                {data.phrases.length === 0 && (
+                  <p className={BLURB}>
+                    Finish a Practice or Punctuation session to see this.
+                  </p>
+                )}
+              </section>
+
+              {data.phrases.map((level) => (
+                <Level
+                  key={level.words}
+                  title={`${level.words}-word sentences`}
+                  steps={level.steps}
+                  total={data.phrase_steps}
+                />
+              ))}
+            </>
+          )}
         </div>
       )}
 
