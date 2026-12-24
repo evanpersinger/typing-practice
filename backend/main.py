@@ -642,7 +642,9 @@ def add_practice_word(payload: WordPayload, profile: Profile):
     HTTP 400. Storage stays unopinionated: seeded words and the ones a session
     earns go in through the same door without passing this check.
     """
-    word = payload.word.strip().lower()
+    # The grader saves attempts under the normalized word, so "dogs'" kept as typed
+    # would never get one
+    word = normalize(payload.word)
     if not word:
         raise HTTPException(status_code=400, detail="Type a word first.")
     if len(word) > MAX_WORD_LENGTH:

@@ -22,6 +22,15 @@ def test_anything_but_one_word_is_rejected(word: str) -> None:
     assert db.get_all_words() == []
 
 
+@pytest.mark.parametrize(("typed", "saved"), [("dogs'", "dogs"), ("well-", "well")])
+def test_a_word_is_saved_the_way_the_grader_reads_it(typed: str, saved: str) -> None:
+    with TestClient(app) as client:
+        response = client.post("/words", json={"word": typed}, headers=HEADERS)
+
+    assert response.json() == {"word": saved, "added": True}
+    assert [w["word"] for w in db.get_all_words()] == [saved]
+
+
 def test_a_full_list_takes_no_more_words() -> None:
     for i in range(MAX_WEAK_WORDS):
         db.add_word(f"filler{i}")
