@@ -791,7 +791,6 @@ def submit_punctuation_results(payload: PunctuationResultsPayload, profile: Prof
     Nothing here touches words, wpm, transcripts, or the sessions table: a
     punctuation session is its own thing and its rows live in their own tables.
     """
-    misses: list[dict] = []
     # One transaction for the whole sitting, like /results: a failure partway
     # through rolls every miss back, so the retry doesn't file the first ones twice.
     with db.transaction() as conn:
@@ -801,8 +800,7 @@ def submit_punctuation_results(payload: PunctuationResultsPayload, profile: Prof
                 db.record_punctuation_miss(
                     mark, kind, drill.sentence, drill.typed, conn=conn
                 )
-                misses.append({"mark": mark, "kind": kind, "sentence": drill.sentence})
-    return {"misses": misses}
+    return {"saved": True}
 
 
 @app.get("/sessions")
