@@ -362,6 +362,43 @@ def find_punctuation_misses(sentence: str, typed: str) -> list[tuple[str, str]]:
     return found
 
 
+MASTERY_STEPS = 100  # how many steps fill a mark's bar on the Progress tab
+# The marks the Progress tab tracks, in the order it shows them
+MASTERY_MARKS = [
+    "period",
+    "comma",
+    "apostrophe",
+    "question mark",
+    "exclamation mark",
+    "quotation mark",
+    "hyphen",
+    "colon",
+    "semicolon",
+    "capital",
+]
+
+
+def punctuation_mastery() -> list[dict]:
+    """Each mark's bar, from every sentence in the order you typed them: +1 for
+    each one typed right, -1 for each miss, kept between 0 and MASTERY_STEPS.
+    A wrong mark counts against the one that belonged there, an extra one
+    against itself."""
+    steps = dict.fromkeys(MASTERY_MARKS, 0)
+    for sentence, typed, strict in db.get_graded_sentences():
+        misses = find_punctuation_misses(sentence, typed)
+        missed = Counter(mark for mark, _ in misses)
+        # Of the marks the sentence had, the ones you didn't type right
+        dropped = Counter(mark for mark, kind in misses if kind != "extra")
+        seen = Counter(_slot_name(char) for char in sentence)
+        seen["capital"] = sum(char.isupper() for char in sentence)
+        for mark in MASTERY_MARKS:
+            if mark == "capital" and not strict:
+                continue
+            right = max(0, seen[mark] - dropped[mark])
+            steps[mark] = min(MASTERY_STEPS, max(0, steps[mark] + right - missed[mark]))
+    return [{"mark": mark, "steps": steps[mark]} for mark in MASTERY_MARKS]
+
+
 # Generous bounds, there only so one request can't carry an absurd amount of text
 # or drills into the grader. A real sentence is a few hundred characters.
 MAX_TEXT_LENGTH = 2000
@@ -683,16 +720,18 @@ def submit_results(payload: ResultsPayload, profile: Profile):
 
 @app.post("/punctuation-results")
 def submit_punctuation_results(payload: PunctuationResultsPayload, profile: Profile):
-    """Punctuation session end: file every miss, no model call.
+    """Punctuation session end: save every sentence and file every miss, no
+    model call.
 
     Nothing here touches words, wpm, transcripts, or the sessions table: a
-    punctuation session is its own thing and its rows live in their own table.
+    punctuation session is its own thing and its rows live in their own tables.
     """
     misses: list[dict] = []
     # One transaction for the whole sitting, like /results: a failure partway
     # through rolls every miss back, so the retry doesn't file the first ones twice.
     with db.transaction() as conn:
         for drill in payload.results:
+            db.record_punctuation_drill(drill.sentence, drill.typed, conn=conn)
             for mark, kind in find_punctuation_misses(drill.sentence, drill.typed):
                 db.record_punctuation_miss(
                     mark, kind, drill.sentence, drill.typed, conn=conn
@@ -711,6 +750,13 @@ def list_sessions(profile: Profile):
 def get_progress(profile: Profile):
     """Accuracy and wpm per day practiced, oldest first, for the Stats charts."""
     return {"days": db.get_daily_progress()}
+
+
+@app.get("/mastery")
+def get_mastery(profile: Profile):
+    """The Progress tab: how far along each punctuation mark's bar is, out of
+    `steps`."""
+    return {"steps": MASTERY_STEPS, "punctuation": punctuation_mastery()}
 
 
 @app.get("/sessions/{session_id}")
