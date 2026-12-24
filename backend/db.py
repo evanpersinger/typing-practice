@@ -215,6 +215,13 @@ def init_db() -> None:
                 typed     TEXT NOT NULL,
                 timestamp TEXT NOT NULL DEFAULT (datetime('now'))
             );
+
+            CREATE TABLE IF NOT EXISTS punctuation_drills (
+                id        INTEGER PRIMARY KEY,
+                sentence  TEXT NOT NULL,
+                typed     TEXT NOT NULL,
+                timestamp TEXT NOT NULL DEFAULT (datetime('now'))
+            );
             """
         )
         # Tables created before sessions existed keep their old shape, because
@@ -516,6 +523,40 @@ def record_drill(
             """,
             (sentence, typed, duration_ms, session_id),
         )
+
+
+def record_punctuation_drill(
+    sentence: str, typed: str, conn: sqlite3.Connection | None = None
+) -> None:
+    """Log one Punctuation sentence, right or wrong. The misses table only
+    holds what went wrong, and mastery needs what went right too."""
+    with _use(conn) as connection:
+        connection.execute(
+            "INSERT INTO punctuation_drills (sentence, typed) VALUES (?, ?)",
+            (sentence, typed),
+        )
+
+
+def get_graded_sentences() -> list[tuple[str, str, bool]]:
+    """Everything you've typed, oldest first, as (sentence, typed, strict):
+    Practice sentences, Punctuation sentences, and Free Type words. Only
+    Punctuation is strict: Practice ignores case and Free Type's words are
+    all lowercase, so their capitals say nothing about yours."""
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT sentence, typed, 0 AS strict, timestamp, id FROM drills
+            WHERE typed != ''
+            UNION ALL
+            SELECT sentence, typed, 1 AS strict, timestamp, id FROM punctuation_drills
+            WHERE typed != ''
+            UNION ALL
+            SELECT word, typed, 0 AS strict, timestamp, id FROM free_type_words
+            WHERE typed != ''
+            ORDER BY timestamp, id
+            """
+        ).fetchall()
+    return [(row["sentence"], row["typed"], bool(row["strict"])) for row in rows]
 
 
 def record_punctuation_miss(
