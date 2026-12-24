@@ -51,19 +51,18 @@ const VIEW_ON = `${VIEW_BUTTON} bg-[#c2a878]/15`;
 const VIEW_OFF = `${VIEW_BUTTON} hover:bg-[#c2a878]/8`;
 
 /** A filled bar, `steps` of `total`. The fill is a width percentage set inline,
- *  since Tailwind can only generate classes it can see in the source. `tall` is
- *  the one on the wall; the rest sit in a box of the grey its track uses, so
- *  theirs is darker. */
+ *  since Tailwind can only generate classes it can see in the source. `count`
+ *  writes the steps over the bar, and the green is dark enough for white text. */
 function Bar({
   steps,
   total,
   label,
-  tall = false,
+  count = false,
 }: {
   steps: number;
   total: number;
   label: string;
-  tall?: boolean;
+  count?: boolean;
 }) {
   return (
     <div
@@ -72,12 +71,17 @@ function Bar({
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={steps}
-      className={`${tall ? "h-5 bg-[#4a4f4c]" : "h-3 bg-[#2a2e2c]"} w-full overflow-hidden rounded-full`}
+      className="relative h-6 w-full overflow-hidden rounded-full bg-[#2a2e2c]"
     >
       <div
-        className="h-full rounded-full bg-[#7fb069]"
+        className="h-full rounded-full bg-[#4d7a3a]"
         style={{ width: `${total ? (100 * steps) / total : 0}%` }}
       />
+      {count && (
+        <span className="absolute inset-0 flex items-center justify-center text-[1rem] leading-none">
+          {steps >= total ? "mastered" : `${steps} / ${total}`}
+        </span>
+      )}
     </div>
   );
 }
@@ -116,9 +120,8 @@ const BLURB = "mt-0 mb-4 max-w-[880px] text-[1.1rem]";
 const GRID =
   "grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-5";
 
-/** One level in a box as tall as its text: its name and how far along it is,
- *  what it is if that needs saying, and its bar, at the bottom so the bars in a
- *  row line up. */
+/** One level in a box as tall as its text: its name, what it is if that needs
+ *  saying, and its bar, at the bottom so the bars in a row line up. */
 function Level({
   title,
   about,
@@ -132,15 +135,10 @@ function Level({
 }) {
   return (
     <section className={`${WORD_SURFACE} flex flex-col p-5`}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className={HEADING}>{title}</h3>
-        <span className="text-[1.1rem] whitespace-nowrap">
-          {steps >= total ? "mastered" : `${steps} / ${total}`}
-        </span>
-      </div>
+      <h3 className={HEADING}>{title}</h3>
       {about && <p className="mt-0 mb-3 text-[1.1rem]">{about}</p>}
       <div className="mt-auto">
-        <Bar steps={steps} total={total} label={title} />
+        <Bar steps={steps} total={total} label={title} count />
       </div>
     </section>
   );
@@ -190,7 +188,7 @@ export function Progress({
                   up a step, and every miss moves it back one. A full bar is
                   mastered.
                 </p>
-                <Bar steps={filled} total={total} label="All punctuation" tall />
+                <Bar steps={filled} total={total} label="All punctuation" />
               </section>
 
               <div className={GRID}>
