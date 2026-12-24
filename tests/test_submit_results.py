@@ -125,6 +125,26 @@ def test_a_full_list_does_not_grow_from_a_session() -> None:
     assert responses[-1].json()["new_words"] == []
 
 
+def test_a_word_misspelled_in_three_sessions_joins_the_list() -> None:
+    misspelled_untracked = {
+        "sentence": "Keep the two files.",
+        "typed": "Keep the two fiels.",
+        "duration_ms": 3000,
+        "target_words": [],
+    }
+
+    with TestClient(app) as client:
+        responses = [
+            client.post("/results", json={"results": [misspelled_untracked]}, headers=HEADERS)
+            for _ in range(MISSPELL_STRIKES)
+        ]
+
+    *before, last = responses
+    assert all(response.json()["new_words"] == [] for response in before)
+    assert [w["word"] for w in last.json()["new_words"]] == ["files"]
+    assert db.get_drilling_words() == ["files"]
+
+
 def test_one_word_practice_keeps_only_the_word_and_the_session() -> None:
     other_word_missed = {
         "sentence": "Keep the two files separate.",
