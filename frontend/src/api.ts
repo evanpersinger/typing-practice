@@ -202,9 +202,18 @@ export interface MarkMastery {
   steps: number;
 }
 
+/** One sentence length on the Progress tab: `steps` filled out of the
+ *  response's `phrase_steps`. Every length from 3 words to your longest. */
+export interface PhraseLevel {
+  words: number;
+  steps: number;
+}
+
 export interface MasteryResponse {
   steps: number;
   punctuation: MarkMastery[];
+  phrase_steps: number;
+  phrases: PhraseLevel[];
 }
 
 export async function fetchMastery(): Promise<MasteryResponse> {

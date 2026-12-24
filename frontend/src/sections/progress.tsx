@@ -4,7 +4,7 @@ import { HEADING } from "../ui";
 
 // What each mark is for, keyed by the backend's mark names. A mark missing
 // here still gets its bar, under its backend name and with no description.
-const MARKS: Record<string, { title: string; about: string }> = {
+const MARKS: Partial<Record<string, { title: string; about: string }>> = {
   period: { title: "Periods", about: "End a statement." },
   comma: {
     title: "Commas",
@@ -87,7 +87,40 @@ export function useProgress(setError: (message: string | null) => void) {
 
 type ProgressState = ReturnType<typeof useProgress>;
 
-/** Where you're at: one bar for all of punctuation, then a section per mark. */
+// Bigger than the per-level headings, same as Stats' Total: each labels
+// everything under it.
+const TITLE = "mt-0 mb-2.5 text-[2.6rem] font-semibold";
+const BLURB = "mt-0 mb-4 text-[1.1rem]";
+
+/** One level: its name, how far along it is, what it is if that needs saying,
+ *  and its bar. */
+function Level({
+  title,
+  about,
+  steps,
+  total,
+}: {
+  title: string;
+  about?: string;
+  steps: number;
+  total: number;
+}) {
+  return (
+    <section>
+      <div className="flex items-baseline justify-between gap-4">
+        <h3 className={HEADING}>{title}</h3>
+        <span className="text-[1.1rem]">
+          {steps >= total ? "mastered" : `${steps} / ${total}`}
+        </span>
+      </div>
+      {about && <p className="mt-0 mb-3 text-[1.1rem]">{about}</p>}
+      <Bar steps={steps} total={total} label={title} />
+    </section>
+  );
+}
+
+/** Where you're at: one bar for all of punctuation and a level per mark, then
+ *  a level per sentence length. */
 export function Progress({
   state,
   error,
@@ -108,10 +141,8 @@ export function Progress({
       {data && (
         <div className="flex flex-col gap-8">
           <section>
-            {/* Bigger than the per-mark headings, same as Stats' Total: it
-                labels everything under it. */}
-            <h2 className="mt-0 mb-2.5 text-[2.6rem] font-semibold">Punctuation</h2>
-            <p className="mt-0 mb-4 text-[1.1rem]">
+            <h2 className={TITLE}>Punctuation</h2>
+            <p className={BLURB}>
               {overall}% of the way to mastering every mark. Every mark you type
               right in Practice, Punctuation or Free Type moves its bar up a step,
               and every miss moves it back one. A full bar is mastered.
@@ -120,22 +151,41 @@ export function Progress({
           </section>
 
           {marks.map((mark) => {
-            const info = MARKS[mark.mark] ?? { title: mark.mark, about: "" };
+            const info = MARKS[mark.mark];
             return (
-              <section key={mark.mark}>
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className={HEADING}>{info.title}</h3>
-                  <span className="text-[1.1rem]">
-                    {mark.steps >= data.steps
-                      ? "mastered"
-                      : `${mark.steps} / ${data.steps}`}
-                  </span>
-                </div>
-                {info.about && <p className="mt-0 mb-3 text-[1.1rem]">{info.about}</p>}
-                <Bar steps={mark.steps} total={data.steps} label={info.title} />
-              </section>
+              <Level
+                key={mark.mark}
+                title={info?.title ?? mark.mark}
+                about={info?.about}
+                steps={mark.steps}
+                total={data.steps}
+              />
             );
           })}
+
+          <section>
+            <h2 className={TITLE}>Phrase length</h2>
+            <p className={BLURB}>
+              How well you hold up as sentences get longer, from every Practice
+              and Punctuation sentence. A sentence with every word right moves its
+              length's bar up a step. Each word you misspell or skip moves it back
+              one, up to three a sentence. Punctuation doesn't count here.
+            </p>
+            {data.phrases.length === 0 && (
+              <p className={BLURB}>
+                Finish a Practice or Punctuation session to see this.
+              </p>
+            )}
+          </section>
+
+          {data.phrases.map((level) => (
+            <Level
+              key={level.words}
+              title={`${level.words}-word phrases`}
+              steps={level.steps}
+              total={data.phrase_steps}
+            />
+          ))}
         </div>
       )}
 
