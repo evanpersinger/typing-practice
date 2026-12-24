@@ -328,16 +328,16 @@ export default function App() {
             Progress
           </button>
           <button
-            className={tab === "stats" ? TAB_ON : TAB_OFF}
-            onClick={openStats}
-          >
-            Stats
-          </button>
-          <button
             className={tab === "words" ? TAB_ON : TAB_OFF}
             onClick={openWords}
           >
             Words
+          </button>
+          <button
+            className={tab === "stats" ? TAB_ON : TAB_OFF}
+            onClick={openStats}
+          >
+            Stats
           </button>
         </nav>
 
