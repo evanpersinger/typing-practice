@@ -1,24 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { normalize, reachedEnd } from "./grade";
+import { reachedEnd, stripMarks } from "./grade";
 
-describe("normalize", () => {
+describe("stripMarks", () => {
   it.each([
-    ["Separate,", "separate"],
-    ['"Wait', "wait"],
+    ["Separate,", "Separate"], // case stays, the wrong one is a miss
+    ['"WAIT', "WAIT"],
     ["(maybe)", "maybe"],
     ["can't.", "can't"],
     ["well-known,", "well-known"],
     ["'separate", "separate"], // a stray apostrophe at the start or end is punctuation, as in the backend
     ["separate'", "separate"],
   ])("turns %s into %s", (raw, expected) => {
-    expect(normalize(raw)).toBe(expected);
+    expect(stripMarks(raw)).toBe(expected);
   });
 });
 
 describe("reachedEnd", () => {
   it.each([
     ["Keep it.", "Keep it.", true],
-    ["keep it.", "KEEP IT.", true], // case doesn't matter
+    ["keep it.", "Keep it.", true], // a miss earlier on still reaches the end
+    ["keep iT", "keep it", false], // the last character in the wrong case is a wrong one
     ["Keeep it.", "Keep it.", true], // an extra letter early, then the period
     ["Keep it", "Keep it.", false], // one short, period not typed yet
     ["Keeep it", "Keep it.", false], // long enough, but not on the last character

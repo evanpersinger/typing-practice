@@ -57,6 +57,17 @@ describe("useFreeType", () => {
     expect(addWord).not.toHaveBeenCalled();
   });
 
+  it("counts a word typed in the wrong case as a miss", async () => {
+    const free = await startBoard();
+
+    await enter(free, "Alpha");
+
+    expect(saveFreeTypeWord).toHaveBeenCalledWith(
+      expect.objectContaining({ word: "alpha", typed: "Alpha", correct: false }),
+    );
+    expect(free.current.rows.flat()[5].word).toBe("alpha");
+  });
+
   it("adds a word to the weak list on its third miss", async () => {
     const free = await startBoard();
 

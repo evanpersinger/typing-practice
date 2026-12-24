@@ -44,24 +44,18 @@ const PROMPT_CARET =
 function PromptText({
   sentence,
   typed,
-  strict = false,
 }: {
   sentence: string;
   typed: string;
-  strict?: boolean;
 }) {
   const letters = [...sentence];
   // What you typed past the end of the sentence, rendered rather than dropped:
   // you should see what you actually typed. Inline rather than out of flow like
   // the board's, since there's nothing after the sentence for it to shove along.
   const overflow = typed.slice(letters.length);
-  // Case-insensitive by default, the same as the backend's grader and the board: a
-  // capital you typed lowercase still grades correct, so it can't render red. `strict`
-  // is the punctuation tab's, where that capital is exactly the miss.
-  const matches = (char: string, i: number) =>
-    strict ? typed[i] === char : typed[i].toLowerCase() === char.toLowerCase();
+  // The wrong case is a miss, the same as in the backend's grader.
   const letterClass = (char: string, i: number) =>
-    i >= typed.length ? FREE_PENDING : matches(char, i) ? "" : FREE_MISS;
+    i >= typed.length ? FREE_PENDING : typed[i] === char ? "" : FREE_MISS;
 
   return (
     <>
@@ -96,14 +90,12 @@ function PromptText({
 export function SentenceBoard({
   sentence,
   typed,
-  strict,
   inputRef,
   onChange,
   onKeyDown,
 }: {
   sentence: string;
   typed: string;
-  strict?: boolean;
   inputRef: RefObject<HTMLInputElement>;
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void;
@@ -111,7 +103,7 @@ export function SentenceBoard({
   return (
     <div className={PROMPT_BOARD} onClick={() => inputRef.current?.focus()}>
       <p className="font-mono text-[2.6rem] leading-[1.6]">
-        <PromptText sentence={sentence} typed={typed} strict={strict} />
+        <PromptText sentence={sentence} typed={typed} />
       </p>
       {/* Invisible on purpose, the same as the Free Type board's: what you
           type is drawn into the sentence above. Fixed to the corner of the

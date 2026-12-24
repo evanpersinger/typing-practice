@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { addWord, fetchFreeWords, saveFreeTypeWord } from "../api";
-import { normalize } from "../grade";
+import { stripMarks } from "../grade";
 import {
   FREE_CARET,
   FREE_MISS,
@@ -72,20 +72,19 @@ function FreeWord({
 }) {
   if (typed === null) return <span className={FREE_PENDING}>{word}</span>;
 
-  const attempt = typed.toLowerCase();
   const letters = [...word];
   // A letter you never reached is wrong too, but only once you've moved on:
   // while you're still on the word it's just a letter you haven't typed.
   const wrong = letters.map((char, i) =>
-    i < attempt.length ? attempt[i] !== char : !active,
+    i < typed.length ? typed[i] !== char : !active,
   );
   // Anything past the end of the word renders as itself rather than being
   // dropped: you should see what you actually typed.
-  const overflow = attempt.slice(word.length);
+  const overflow = typed.slice(word.length);
   // Only the word under the caret has letters that are still pending: on a word
   // you've moved past, everything you never reached is already marked wrong.
   const letterClass = (i: number) =>
-    wrong[i] ? FREE_MISS : i < attempt.length ? "" : FREE_PENDING;
+    wrong[i] ? FREE_MISS : i < typed.length ? "" : FREE_PENDING;
 
   return (
     // Tagged so the board can scroll the word you're on back into view: it's
@@ -93,7 +92,7 @@ function FreeWord({
     <span className="relative" data-free-caret={active ? "" : undefined}>
       {letters.map((char, i) => (
         <Fragment key={i}>
-          {active && i === attempt.length && <span className={FREE_CARET} />}
+          {active && i === typed.length && <span className={FREE_CARET} />}
           <span className={letterClass(i)}>{char}</span>
         </Fragment>
       ))}
@@ -104,7 +103,7 @@ function FreeWord({
           {overflow}
         </span>
       )}
-      {active && attempt.length >= word.length && (
+      {active && typed.length >= word.length && (
         <span className={FREE_CARET} />
       )}
     </span>
@@ -256,7 +255,7 @@ export function useFreeType(
   async function grade(typed: string) {
     const word = words[index];
     if (!word) return;
-    const attempt = normalize(typed);
+    const attempt = stripMarks(typed);
     setCurrent("");
     setTypedCount((n) => n + 1);
     setChars((n) => n + attempt.length);

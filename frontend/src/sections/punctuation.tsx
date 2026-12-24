@@ -144,8 +144,7 @@ export function usePunctuation(
 
 type PunctuationState = ReturnType<typeof usePunctuation>;
 
-/** The punctuation screen: Practice's screens with a strict board, so a capital
- *  typed lowercase lights up red here. That capital is the whole exercise. */
+/** The punctuation screen: Practice's screens and board, advanced with Enter. */
 export function Punctuation({
   state,
   error,
@@ -193,7 +192,6 @@ export function Punctuation({
             key={index}
             sentence={drills[index].sentence}
             typed={current}
-            strict
             inputRef={inputRef}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
