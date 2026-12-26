@@ -64,6 +64,10 @@ KEY_VARS = {
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 
+# A pulled model with one of these in its name stays off the Models tab: it's
+# there for other things, not for writing typing sentences.
+HIDDEN_LOCAL = ("abliterated", "instruct")
+
 # One line per model call, appended here, so what the model actually returned
 # can be checked after the fact. Local and gitignored, like typing.db.
 LLM_LOG = BASE_DIR / "llm_calls.jsonl"
@@ -100,8 +104,7 @@ def _local_models() -> dict[str, str]:
         for model in pulled
         # An older Ollama doesn't report capabilities, so a model without them stays
         if "completion" in model.get("capabilities", ["completion"])
-        # Pulled for other things, not for writing typing sentences
-        and "abliterated" not in model["name"]
+        and not any(word in model["name"] for word in HIDDEN_LOCAL)
     )
     return {name: name for name in names}
 
