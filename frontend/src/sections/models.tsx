@@ -72,15 +72,7 @@ export function Models({
 
       {data && (
         <div className="flex flex-col gap-8">
-          <section>
-            <h2 className={TITLE}>Models</h2>
-            <p className={BLURB}>
-              Pick which model writes your Practice and Punctuation sentences,
-              starting with your next session. Restarting the backend goes back
-              to the one set in .env. The testing profile uses canned sentences,
-              so your pick only matters in personal.
-            </p>
-          </section>
+          <h2 className={TITLE}>Models</h2>
 
           {data.providers.map(({ provider, ready, models }) => {
             const info = PROVIDERS[provider];
