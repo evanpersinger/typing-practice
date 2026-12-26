@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { fetchMastery, type MasteryResponse } from "../api";
-import { HEADING, WORD_SURFACE } from "../ui";
+import {
+  BLURB,
+  CHOICE_OFF,
+  CHOICE_ON,
+  HEADING,
+  TITLE,
+  WORD_SURFACE,
+} from "../ui";
 
 // What each mark is for, keyed by the backend's mark names. A mark missing
 // here still gets its bar, under its backend name and with no description.
@@ -42,13 +49,6 @@ const VIEWS = [
   { id: "sentences", label: "Sentence length" },
 ] as const;
 type View = (typeof VIEWS)[number]["id"];
-
-// The tab bar's boxes, a size down, since these sit under it.
-const VIEW_BUTTON =
-  "cursor-pointer rounded-lg border border-[#c2a878] px-4 py-1.5 " +
-  "text-[1.2rem] whitespace-nowrap text-[#c2a878] no-underline";
-const VIEW_ON = `${VIEW_BUTTON} bg-[#c2a878]/15`;
-const VIEW_OFF = `${VIEW_BUTTON} hover:bg-[#c2a878]/8`;
 
 /** A filled bar, `steps` of `total`. The fill is a width percentage set inline,
  *  since Tailwind can only generate classes it can see in the source. The steps
@@ -106,12 +106,6 @@ export function useProgress(setError: (message: string | null) => void) {
 
 type ProgressState = ReturnType<typeof useProgress>;
 
-// Bigger than the per-level headings, same as Stats' Total: each labels
-// everything under it.
-const TITLE = "mt-0 mb-2.5 text-[2.6rem] font-semibold";
-// Capped where the tab isn't: a line of text the width of the window is hard to read.
-const BLURB = "mt-0 mb-4 max-w-[880px] text-[1.1rem]";
-
 // As many boxes as fit at 15rem or wider, stretched to fill the row.
 const GRID =
   "grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-5";
@@ -161,7 +155,7 @@ export function Progress({
             {VIEWS.map(({ id, label }) => (
               <button
                 key={id}
-                className={view === id ? VIEW_ON : VIEW_OFF}
+                className={view === id ? CHOICE_ON : CHOICE_OFF}
                 aria-pressed={view === id}
                 onClick={() => setView(id)}
               >

@@ -47,9 +47,23 @@ export const FREE_CARET =
 export const SESSION_INTRO =
   "mt-6 max-w-[440px] text-[1.6rem] leading-[1.45] text-[#78a2c2]";
 
-// Section headings on Stats and Progress: separated from body text by weight
-// and size alone, never by dimming. Every bit of body text stays pure white.
+// Section headings on Stats, Progress and Models: separated from body text by
+// weight and size alone, never by dimming. Every bit of body text stays pure
+// white.
 export const HEADING = "mt-0 mb-2.5 text-[1.1rem] font-semibold";
+
+// Bigger than HEADING, same as Stats' Total: it labels everything under it.
+export const TITLE = "mt-0 mb-2.5 text-[2.6rem] font-semibold";
+// Capped where the tab isn't: a line of text the width of the window is hard to read.
+export const BLURB = "mt-0 mb-4 max-w-[880px] text-[1.1rem]";
+
+// A row of buttons where one is picked: Progress's views and the Models tab.
+// The tab bar's boxes, a size down, since these sit under it.
+const CHOICE =
+  "cursor-pointer rounded-lg border border-[#c2a878] px-4 py-1.5 " +
+  "text-[1.2rem] whitespace-nowrap text-[#c2a878] no-underline";
+export const CHOICE_ON = `${CHOICE} bg-[#c2a878]/15`;
+export const CHOICE_OFF = `${CHOICE} enabled:hover:bg-[#c2a878]/8`;
 
 // Zero rather than a dash on an empty denominator: the stats tab always renders
 // its real shape, so you can see what the numbers will look like before you have
