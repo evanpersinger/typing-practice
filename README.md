@@ -76,7 +76,7 @@ LLM_PROVIDER=anthropic  # or openai, local is the default
 
 Only set the key for the provider you're using. If it's missing, the server prints which variable it needs rather than crashing.
 
-You can also switch models from the **Models** tab: every Ollama text model you've pulled (minus any with "abliterated", "coder" or "instruct" in the name), plus three each from Anthropic and OpenAI, greyed out until their key is set. The pick isn't saved, so restarting the backend goes back to `LLM_PROVIDER`.
+You can also switch models from the **Models** tab: every Ollama text model you've pulled (minus any with "abliterated", "coder", "instruct" or "ocr" in the name), plus three each from Anthropic and OpenAI, greyed out until their key is set. The pick isn't saved, so restarting the backend goes back to `LLM_PROVIDER`.
 
 ## Test
 

@@ -66,7 +66,7 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 
 # A pulled model with one of these in its name stays off the Models tab: it's
 # there for other things, not for writing typing sentences.
-HIDDEN_LOCAL = ("abliterated", "coder", "instruct")
+HIDDEN_LOCAL = ("abliterated", "coder", "instruct", "ocr")
 
 # One line per model call, appended here, so what the model actually returned
 # can be checked after the fact. Local and gitignored, like typing.db.
