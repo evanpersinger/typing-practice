@@ -100,6 +100,8 @@ def _local_models() -> dict[str, str]:
         for model in pulled
         # An older Ollama doesn't report capabilities, so a model without them stays
         if "completion" in model.get("capabilities", ["completion"])
+        # Pulled for other things, not for writing typing sentences
+        and "abliterated" not in model["name"]
     )
     return {name: name for name in names}
 
