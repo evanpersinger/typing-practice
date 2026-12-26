@@ -29,26 +29,15 @@ load_dotenv(BASE_DIR / ".env")  # picks up LLM_PROVIDER and both API keys
 
 logger = logging.getLogger(__name__)
 
-# Model each provider uses, and the alternatives:
-#
-# Anthropic:
-# claude-opus-4-6            Opus 4.6  - most advanced, most expensive
-# claude-sonnet-5            Sonnet 5  - strong all-rounder
-# claude-haiku-4-5-20251001  Haiku 4.5 - cheapest model
-#
-# OpenAI:
-# gpt-5             full model, better prose, slower and pricier
-# gpt-5-mini        middle option, closest match to Haiku
-# gpt-5-nano        smallest and cheapest
-#
-# Local (Ollama, free, no API key, no internet):
-# qwen3.5:4b        default, lighter sibling of qwen3.5:9b, pulled for this
-# gemma4:12b        also pulled locally, pure text rather than vision
-# qwen3.5:9b        also pulled locally, heavier, strained this machine
+# Model each provider uses, the cheapest one each sells.
 MODELS = {
-    "anthropic": "claude-haiku-4-5-20251001", # haiku 4.5
-    "openai": "gpt-5-nano", # gpt 5-nano
+    "anthropic": "claude-haiku-5-5",
+    "openai": "gpt-6-luna",
 }
+
+# These models spend output tokens thinking before they write anything, and it
+# counts against the cap, so every cloud call gets this much on top of its own.
+THINKING_TOKENS = 8000
 
 # The env var each provider's SDK reads its key from. Checked up front so a
 # missing key says which one is missing, instead of surfacing as an SDK error
@@ -164,28 +153,25 @@ def _parse(prompt: str, max_tokens: int, output_format: type[T]) -> T:
     model = MODELS[PROVIDER]
 
     if isinstance(client, Anthropic):
-        response = client.messages.parse(
+        parsed = client.messages.parse(
             model=model,
-            max_tokens=max_tokens,
+            max_tokens=max_tokens + THINKING_TOKENS,
             messages=[{"role": "user", "content": prompt}],
             output_format=output_format,
-        )
-        return response.parsed_output
-
-    # High effort is what stops the smaller models writing the misspelling into
-    # the practice sentence, and the headroom covers what that reasoning costs:
-    # these models spend output tokens thinking before they write anything, so
-    # the cap that's comfortable for Claude comes back empty.
-    response = client.responses.parse(
-        model=model,
-        max_output_tokens=max_tokens + 8000,
-        reasoning={"effort": "high"},
-        input=prompt,
-        text_format=output_format,
-    )
-    if response.output_parsed is None:
+        ).parsed_output
+    else:
+        # High effort is what stops the smaller models writing the misspelling
+        # into the practice sentence.
+        parsed = client.responses.parse(
+            model=model,
+            max_output_tokens=max_tokens + THINKING_TOKENS,
+            reasoning={"effort": "high"},
+            input=prompt,
+            text_format=output_format,
+        ).output_parsed
+    if parsed is None:
         raise RuntimeError(f"{model} returned no parsed output (likely a refusal).")
-    return response.output_parsed
+    return parsed
 
 
 @contextmanager
