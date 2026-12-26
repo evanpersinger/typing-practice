@@ -26,7 +26,7 @@ class FakeResponse:
 
 @pytest.fixture
 def local_provider(monkeypatch):
-    monkeypatch.setattr(agent, "PROVIDER", "local")
+    monkeypatch.setattr(agent, "active", agent.ActiveModel("local", "qwen3.5:4b"))
 
 
 def test_server_down_says_to_start_ollama(monkeypatch, local_provider) -> None:
@@ -41,7 +41,6 @@ def test_server_down_says_to_start_ollama(monkeypatch, local_provider) -> None:
 def test_missing_model_says_to_pull_it_not_to_start_ollama(
     monkeypatch, local_provider
 ) -> None:
-    monkeypatch.setattr(agent, "OLLAMA_MODEL", "qwen3.5:4b")
     monkeypatch.setattr(
         agent.requests,
         "post",

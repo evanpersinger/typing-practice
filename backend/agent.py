@@ -1,7 +1,8 @@
 """The one model call in the app: writing a session's practice sentences.
 
 Nothing here touches the keystroke loop, the app only calls this at session
-start. Set LLM_PROVIDER in .env to pick which provider runs it.
+start. LLM_PROVIDER in .env picks which provider runs it when the server starts,
+and `use_model` switches it from then on.
 """
 
 from __future__ import annotations
@@ -15,8 +16,9 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from functools import cache
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any, NamedTuple, TypeVar
 
 import requests
 from anthropic import Anthropic
@@ -29,10 +31,20 @@ load_dotenv(BASE_DIR / ".env")  # picks up LLM_PROVIDER and both API keys
 
 logger = logging.getLogger(__name__)
 
-# Model each provider uses, the cheapest one each sells.
+# The cloud models you can switch to, id to display name. Cheapest first, and the
+# first one is what LLM_PROVIDER gives you. Local ones aren't listed here because
+# Ollama knows what's pulled.
 MODELS = {
-    "anthropic": "claude-haiku-5-5",
-    "openai": "gpt-6-luna",
+    "anthropic": {
+        "claude-haiku-5-5": "Haiku 5.5",
+        "claude-sonnet-5-6": "Sonnet 5.6",
+        "claude-opus-5-6": "Opus 5.6",
+    },
+    "openai": {
+        "gpt-6-luna": "GPT-6 Luna",
+        "gpt-6.1-terra": "GPT-6.1 Terra",
+        "gpt-6.2-sol": "GPT-6.2 Sol",
+    },
 }
 
 # These models spend output tokens thinking before they write anything, and it
@@ -56,36 +68,91 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 # can be checked after the fact. Local and gitignored, like typing.db.
 LLM_LOG = BASE_DIR / "llm_calls.jsonl"
 
-# Local is the default, so the app costs nothing to run unless .env opts in to a
-# paid provider.
-PROVIDER = os.getenv("LLM_PROVIDER", "local").strip().lower()
 
-_client: Anthropic | OpenAI | None = None
+class ActiveModel(NamedTuple):
+    provider: str
+    model: str
 
 
-def _get_client() -> Anthropic | OpenAI:
-    """Build the client on first use so the server can boot without a key set."""
-    global _client
-    if _client is None:
-        if PROVIDER not in MODELS:
-            raise RuntimeError(
-                f"LLM_PROVIDER is {PROVIDER!r}, expected one of "
-                f"{sorted([*MODELS, 'local'])}."
-            )
-        if not os.getenv(KEY_VARS[PROVIDER]):
-            raise RuntimeError(
-                f"LLM_PROVIDER is {PROVIDER!r} but {KEY_VARS[PROVIDER]} is not set. "
-                "Add it to .env at the repo root."
-            )
-        # Each SDK reads its own key from the environment.
-        _client = Anthropic() if PROVIDER == "anthropic" else OpenAI()
-    return _client
+def _model_from_env() -> ActiveModel:
+    """Local is the default, so the app costs nothing to run unless .env opts in
+    to a paid provider."""
+    provider = os.getenv("LLM_PROVIDER", "local").strip().lower()
+    return ActiveModel(provider, next(iter(MODELS.get(provider, {})), OLLAMA_MODEL))
+
+
+# What the next model call runs on. Not saved anywhere, so a restart always goes
+# back to .env and a paid model can't stay on because you forgot about it.
+active = _model_from_env()
+
+
+def _local_models() -> dict[str, str]:
+    """The pulled Ollama models that can write text, id to display name. Empty
+    when Ollama isn't running."""
+    try:
+        response = requests.get(f"{OLLAMA_HOST}/api/tags", timeout=5)
+        response.raise_for_status()
+        pulled = response.json()["models"]
+    except requests.exceptions.RequestException:
+        return {}
+    names = sorted(
+        model["name"]
+        for model in pulled
+        # An older Ollama doesn't report capabilities, so a model without them stays
+        if "completion" in model.get("capabilities", ["completion"])
+    )
+    return {name: name for name in names}
+
+
+def list_models() -> list[dict[str, Any]]:
+    """Every provider's models, and whether the provider is `ready`: Ollama has
+    something to run, or the key is set. It never says more about a key than that."""
+    local = _local_models()
+    return [
+        {"provider": "local", "ready": bool(local), "models": local},
+        *(
+            {
+                "provider": provider,
+                "ready": bool(os.getenv(KEY_VARS[provider])),
+                "models": models,
+            }
+            for provider, models in MODELS.items()
+        ),
+    ]
+
+
+def use_model(provider: str, model: str) -> None:
+    """Switch what the next call runs on. One already running keeps its model."""
+    global active
+    choice = next((c for c in list_models() if c["provider"] == provider), None)
+    if choice is None or model not in choice["models"]:
+        raise ValueError(f"{model} isn't available on {provider}.")
+    if not choice["ready"]:
+        raise ValueError(f"{KEY_VARS[provider]} is not set. Add it to .env at the repo root.")
+    active = ActiveModel(provider, model)
+
+
+@cache
+def _get_client(provider: str) -> Anthropic | OpenAI:
+    """Build each client on first use so the server can boot without a key set."""
+    if provider not in MODELS:
+        raise RuntimeError(
+            f"LLM_PROVIDER is {provider!r}, expected one of "
+            f"{sorted([*MODELS, 'local'])}."
+        )
+    if not os.getenv(KEY_VARS[provider]):
+        raise RuntimeError(
+            f"LLM_PROVIDER is {provider!r} but {KEY_VARS[provider]} is not set. "
+            "Add it to .env at the repo root."
+        )
+    # Each SDK reads its own key from the environment.
+    return Anthropic() if provider == "anthropic" else OpenAI()
 
 
 T = TypeVar("T", bound=BaseModel)
 
 
-def _parse_local(prompt: str, output_format: type[T]) -> T:
+def _parse_local(prompt: str, output_format: type[T], model: str) -> T:
     """The local path: Ollama's own REST API instead of an SDK, no client and no key.
 
     `format` is `output_format`'s JSON schema, which Ollama uses to constrain
@@ -96,7 +163,7 @@ def _parse_local(prompt: str, output_format: type[T]) -> T:
         response = requests.post(
             f"{OLLAMA_HOST}/api/chat",
             json={
-                "model": OLLAMA_MODEL,
+                "model": model,
                 "messages": [{"role": "user", "content": prompt}],
                 "format": output_format.model_json_schema(),
                 "stream": False,
@@ -128,7 +195,7 @@ def _parse_local(prompt: str, output_format: type[T]) -> T:
         detail = body.get("error") if isinstance(body, dict) else None
         detail = str(detail or "").strip().rstrip(".") or "no details"
         hint = (
-            f" Run `ollama pull {OLLAMA_MODEL}`, or set OLLAMA_MODEL in .env to "
+            f" Run `ollama pull {model}`, or set OLLAMA_MODEL in .env to "
             "a model you have."
             if response.status_code == 404
             else ""
@@ -146,12 +213,11 @@ def _parse(prompt: str, max_tokens: int, output_format: type[T]) -> T:
     The prompts are identical whichever provider is running, only the parse
     mechanics differ, so the branch lives here and nowhere else.
     """
-    if PROVIDER == "local":
-        return _parse_local(prompt, output_format)
+    provider, model = active
+    if provider == "local":
+        return _parse_local(prompt, output_format, model)
 
-    client = _get_client()
-    model = MODELS[PROVIDER]
-
+    client = _get_client(provider)
     if isinstance(client, Anthropic):
         parsed = client.messages.parse(
             model=model,
@@ -184,6 +250,7 @@ def _logged_call(kind: str, asked: list[str]) -> Iterator[dict[str, Any]]:
     written never fails the request.
     """
     call: dict[str, Any] = {"raw": [], "kept": []}
+    provider, model = active  # read now, since a switch can land mid-call
     started = time.monotonic()
     try:
         yield call
@@ -194,8 +261,8 @@ def _logged_call(kind: str, asked: list[str]) -> Iterator[dict[str, Any]]:
         line = {
             "time": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
             "kind": kind,
-            "provider": PROVIDER,
-            "model": OLLAMA_MODEL if PROVIDER == "local" else MODELS.get(PROVIDER),
+            "provider": provider,
+            "model": model,
             "seconds": round(time.monotonic() - started, 1),
             "asked": asked,
             "raw": [item.model_dump() for item in call["raw"]],

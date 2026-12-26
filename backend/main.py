@@ -84,9 +84,30 @@ async def use_profile(x_profile: Annotated[str, Header()] = db.DEFAULT_PROFILE) 
     return x_profile
 
 
-# Every endpoint takes this. There is no way to reach the database without
-# having said which world you're in.
+# Every endpoint that touches the database takes this. There is no way to reach
+# it without having said which world you're in.
 Profile = Annotated[str, Depends(use_profile)]
+
+
+class ModelChoice(BaseModel):
+    provider: str
+    model: str
+
+
+@app.get("/models")
+def get_models():
+    """The Models tab: every model you can pick, and the one in use now."""
+    return {"active": agent.active._asdict(), "providers": agent.list_models()}
+
+
+@app.put("/models/active")
+def set_active_model(payload: ModelChoice):
+    """Pick the model that writes sentences from the next session on."""
+    try:
+        agent.use_model(payload.provider, payload.model)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return agent.active._asdict()
 
 
 # One word and nothing else: no spaces, commas, periods or digits. The
