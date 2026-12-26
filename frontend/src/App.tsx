@@ -1,16 +1,24 @@
 import { useEffect, useState } from "react";
 import { setProfile, type Profile } from "./api";
 import { FreeType, useFreeType } from "./sections/freeType";
+import { Models, useModels } from "./sections/models";
 import { Practice, usePractice } from "./sections/practice";
 import { Progress, useProgress } from "./sections/progress";
 import { Punctuation, usePunctuation } from "./sections/punctuation";
 import { Stats, useStats } from "./sections/stats";
 import { Words, useWords } from "./sections/words";
 
-type Tab = "practice" | "punctuation" | "stats" | "words" | "free" | "roadmap";
+type Tab =
+  | "practice"
+  | "punctuation"
+  | "stats"
+  | "words"
+  | "free"
+  | "roadmap"
+  | "models";
 
-// The six nav buttons. Boxes rather than underlined text, so the active one is
-// a faint fill instead of a border: the border is on all six now. Only the
+// The nav buttons. Boxes rather than underlined text, so the active one is
+// a faint fill instead of a border: the border is on all of them now. Only the
 // inactive ones take a hover fill, since two bg utilities on one element resolve
 // by stylesheet order and the active tab would flicker lighter on hover.
 // Warm sand rather than white, so the chrome you navigate with never reads as
@@ -51,6 +59,7 @@ export default function App() {
   const stats = useStats(setError);
   const words = useWords(setError, stats.refresh);
   const progress = useProgress(setError);
+  const models = useModels(setError);
 
   function chooseProfile(next: Profile) {
     setProfile(next); // every request from here on carries this profile
@@ -81,7 +90,7 @@ export default function App() {
    *  you're mid-typing when you wander off gets thrown away rather than
    *  paused: only a session you see through to the end gets tracked. Reads
    *  `tab`, the one you're leaving, not the one you're headed to, so it works
-   *  the same regardless of which of the six buttons sent you here. */
+   *  the same regardless of which button sent you here. */
   function leaveSessionTabs() {
     if (tab === "practice" && practice.phase === "typing") {
       practice.abandon();
@@ -128,6 +137,13 @@ export default function App() {
     await words.open();
   }
 
+  async function openModels() {
+    leaveSessionTabs();
+    setTab("models");
+    setError(null);
+    await models.open();
+  }
+
   /** Open the tab without starting anything, same as Practice. Switching tabs
    *  mid-thought shouldn't begin a session you didn't ask for. */
   function openFreeType() {
@@ -146,11 +162,11 @@ export default function App() {
   // centered, so a sentence you're typing lands under your eyes. Loading holds
   // the start screen's position, since it's still the start screen on display.
   const cardClass =
-    tab === "words" || tab === "roadmap"
+    tab === "words" || tab === "roadmap" || tab === "models"
       ? // Uncapped, unlike every other screen, so the board and the add-a-word
-        // panel, and Progress's boxes, get the full window width. The top margin
-        // is the gap under the tab bar, which sits above every screen in the
-        // page's column.
+        // panel, Progress's boxes, and the model buttons get the full window
+        // width. The top margin is the gap under the tab bar, which sits above
+        // every screen in the page's column.
         "w-full self-start mt-17"
       : tab === "stats"
         ? // Stats reads like a page, not a prompt, so it starts top-left. Same
@@ -198,7 +214,7 @@ export default function App() {
           : null;
 
   // Keyboard flow. Esc ends the session you're in; off the typing screens,
-  // Enter or Space starts one and 1-6 switch tabs. Nothing but Esc is bound
+  // Enter or Space starts one and 1-7 switch tabs. Nothing but Esc is bound
   // while typing, and nothing at all while a text field has focus, so the keys
   // can't steal characters. Enter and Space also stand down for a focused
   // button, which they would otherwise press a second time. Re-bound every
@@ -224,6 +240,7 @@ export default function App() {
         openRoadmap,
         openStats,
         openWords,
+        openModels,
       ];
       const n = Number(e.key);
       if (n >= 1 && n <= tabs.length) {
@@ -289,11 +306,11 @@ export default function App() {
       {/* In the page's flow, not positioned, so the screen under it starts
           below it however tall it gets, and it scrolls away with a long stats
           table. Tabs and the profile button share one row so they can't
-          overlap: equal flex-1 sides keep the tabs centred. Below 80rem there
+          overlap: equal flex-1 sides keep the tabs centred. Below 88rem there
           isn't room for both, so the profile button moves to its own line
           above the tabs. */}
-      <header className="flex flex-col items-center gap-4 min-[80rem]:flex-row min-[80rem]:items-start">
-        <div className="hidden flex-1 min-[80rem]:block" />
+      <header className="flex flex-col items-center gap-4 min-[88rem]:flex-row min-[88rem]:items-start">
+        <div className="hidden flex-1 min-[88rem]:block" />
         {/* A mouse click leaves focus on the tab, and a focused button swallows
             Enter and Space. Let go of it, but only for the mouse: `detail` is 0
             when Enter or Space made the click, and then focus should stay put. */}
@@ -339,6 +356,12 @@ export default function App() {
           >
             Stats
           </button>
+          <button
+            className={tab === "models" ? TAB_ON : TAB_OFF}
+            onClick={openModels}
+          >
+            Models
+          </button>
         </nav>
 
         {/* Always on screen, because a profile you can't see is a profile you can
@@ -346,7 +369,7 @@ export default function App() {
         {/* The profile name is a wire value ("testing"), capitalized for display
             only — changing the value would mean changing the header the backend
             keys off, for the sake of a capital letter. */}
-        <div className="order-first self-end min-[80rem]:order-none min-[80rem]:flex min-[80rem]:flex-1 min-[80rem]:justify-end min-[80rem]:self-auto">
+        <div className="order-first self-end min-[88rem]:order-none min-[88rem]:flex min-[88rem]:flex-1 min-[88rem]:justify-end min-[88rem]:self-auto">
           <button
             className="cursor-pointer rounded-full border border-white px-5.5 py-2 text-[1.6rem] text-white no-underline capitalize hover:opacity-[0.55]"
             onClick={switchProfile}
@@ -372,6 +395,8 @@ export default function App() {
         {tab === "words" && (
           <Words state={words} stats={stats.data} error={error} />
         )}
+
+        {tab === "models" && <Models state={models} error={error} />}
       </div>
     </>
   );

@@ -140,6 +140,26 @@ export interface SessionDetail {
   typing: TypingStats;
 }
 
+/** The model that writes your sentences. */
+export interface ActiveModel {
+  provider: string;
+  model: string;
+}
+
+/** One row of the Models tab. `ready` is false when the provider's API key is
+ *  missing, or for local, when Ollama has nothing to run. */
+export interface ModelProvider {
+  provider: string;
+  ready: boolean;
+  /** Model id to the name on its button, in button order. */
+  models: Record<string, string>;
+}
+
+export interface ModelsResponse {
+  active: ActiveModel;
+  providers: ModelProvider[];
+}
+
 /** The backend's `detail` (e.g. "ANTHROPIC_API_KEY is not set") beats a bare
  *  status code. Falls back to the code when the body isn't JSON. */
 async function failure(res: Response, fallback: string): Promise<Error> {
@@ -217,6 +237,24 @@ export interface MasteryResponse {
 export async function fetchMastery(): Promise<MasteryResponse> {
   const res = await fetch(`${API_BASE}/mastery`, { headers: headers() });
   if (!res.ok) throw new Error(`Failed to load your progress (${res.status})`);
+  return res.json();
+}
+
+export async function fetchModels(): Promise<ModelsResponse> {
+  const res = await fetch(`${API_BASE}/models`, { headers: headers() });
+  if (!res.ok) throw await failure(res, "Failed to load models");
+  return res.json();
+}
+
+/** Lasts until the backend restarts. Returns the model now in use. */
+export async function setActiveModel(choice: ActiveModel): Promise<ActiveModel> {
+  const res = await fetch(`${API_BASE}/models/active`, {
+    method: "PUT",
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify(choice),
+  });
+  // The backend says why it refused ("OPENAI_API_KEY is not set…").
+  if (!res.ok) throw await failure(res, "Failed to switch models");
   return res.json();
 }
 
