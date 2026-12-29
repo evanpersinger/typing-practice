@@ -605,7 +605,7 @@ def get_drills(profile: Profile, repeat: bool = False):
     if repeat:
         make = partial(agent.generate_word_drills, words[0], REPEAT_SENTENCES)
     else:
-        make = partial(agent.generate_drills, words)
+        make = partial(agent.generate_drills, words, len(words))
     try:
         generated = generate_or_502(make)
     except HTTPException as e:
