@@ -176,6 +176,7 @@ def test_a_sentence_closing_on_a_quotation_mark_is_kept() -> None:
         "We left — then stopped.",  # em dash
         "Did you lock the door ?",  # space before a mark
         "We waited - then left.",  # a dash that isn't inside a word
+        "The cafe(next door) is open.",  # no space before a parenthesis
         "We  drove home.",  # double space
         "We drove home",  # no closing mark
         "   ",  # nothing there

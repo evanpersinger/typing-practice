@@ -44,13 +44,14 @@ def generate_drills(words: list[str] | None = None, count: int = 9) -> Generated
     )
 
 
-# One feature per sentence, the same rule the real prompt enforces. Eleven so
+# One feature per sentence, the same rule the real prompt enforces. Twelve so
 # the default nine leaves something out, the way a sampled session does.
 PUNCTUATION_DRILLS: list[tuple[str, str]] = [
     ("We need eggs, milk, and bread.", "a comma separating items in a list"),
     ("After lunch, we walked to the park.", "a comma after an introductory clause"),
     ("The rain stopped; the game went on.", "a semicolon joining two independent clauses"),
     ("She had one rule: never be late.", "a colon introducing an explanation"),
+    ("The cafe (next door) is open.", "parentheses ( ) around an optional detail right after a noun, such as a place, a time, or a nickname"),
     ("The well-known bakery opens at six.", "a hyphenated compound word"),
     ("I can't find my keys anywhere.", "an apostrophe in a contraction"),
     ("The dog's collar is bright red.", "an apostrophe showing possession"),

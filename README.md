@@ -15,7 +15,7 @@ It keeps a list of words you misspell, has an LLM write practice sentences aroun
 
 **Free Type**: A board of common English words, minus the ones you're already drilling. Space ends a word. Miss the same word three times and it joins your weak list.
 
-**Punctuation**: Nine sentences per session, each drilling one of 11 punctuation features (commas, semicolons, colons, apostrophes, quotes, and so on). The marks you miss most come first. Spelling doesn't count here.
+**Punctuation**: Nine sentences per session, each drilling one of 12 punctuation features (commas, semicolons, colons, apostrophes, quotes, and so on). The marks you miss most come first. Spelling doesn't count here.
 
 Case counts everywhere: a capital typed lowercase, or the other way around, is a miss in every mode.
 

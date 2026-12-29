@@ -419,6 +419,8 @@ PUNCTUATION_FEATURES: list[tuple[str, str]] = [
     ("comma", "a comma after an introductory clause"),
     ("semicolon", "a semicolon joining two independent clauses"),
     ("colon", "a colon introducing an explanation"),
+    # Spelled out with ( ) because without them the local model writes commas instead
+    ("parenthesis", "parentheses ( ) around an optional detail right after a noun, such as a place, a time, or a nickname"),
     ("hyphen", "a hyphenated compound word"),
     ("apostrophe", "an apostrophe in a contraction"),
     ("apostrophe", "an apostrophe showing possession"),
@@ -448,6 +450,7 @@ _RULE_BREAKS = [
     (re.compile(r"\s[,;:.?!]"), "it has a space before a mark"),
     (re.compile(r"\s\s"), "it has a double space"),
     (re.compile(r"\s-|-\s"), "it has a dash that is not inside a word"),
+    (re.compile(r"\w\(|\(\s|\s\)"), "it has a parenthesis spaced wrong"),
 ]
 
 
@@ -521,8 +524,9 @@ def generate_punctuation_drills(
         "beyond the capital letter that opens it and the mark that closes it. "
         + focus
         + "Rules: straight ASCII quotation marks and apostrophes only; one space "
-        "after every mark and never a space before one; no dashes of any kind "
-        "except the hyphen inside a compound word; every sentence ends with a "
+        "after every mark and never a space before one, except an opening "
+        "parenthesis, which has a space before it and none after; no dashes of any "
+        "kind except the hyphen inside a compound word; every sentence ends with a "
         "period, question mark, or exclamation mark. Keep them everyday and easy "
         "to read. Return each sentence with its feature written exactly as "
         "listed.\n\n" + listed
