@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reachedEnd, stripMarks } from "./grade";
+import { nearEnd, reachedEnd, stripMarks } from "./grade";
 
 describe("stripMarks", () => {
   it.each([
@@ -27,5 +27,17 @@ describe("reachedEnd", () => {
     ["Mrs.", "Mrs. Smith left.", false], // a mid-sentence period is not the end
   ])("typed %j against %j is %s", (typed, sentence, expected) => {
     expect(reachedEnd(typed, sentence)).toBe(expected);
+  });
+});
+
+describe("nearEnd", () => {
+  it.each([
+    ["Keep the two files seprate.", "Keep the two files separate.", true], // a letter left out
+    ["We need eggs milk and bread", "We need eggs, milk, and bread.", true], // every mark left out
+    ["Keep the two", "Keep the two files separate.", false], // Enter pressed too early
+    ["Keep the two                ", "Keep the two files separate.", false], // spaces don't count
+    ["", "Keep the two files separate.", false],
+  ])("typed %j against %j is %s", (typed, sentence, expected) => {
+    expect(nearEnd(typed, sentence)).toBe(expected);
   });
 });

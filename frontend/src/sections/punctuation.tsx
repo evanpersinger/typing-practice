@@ -10,6 +10,7 @@ import {
   submitPunctuationResults,
   type PunctuationDrill,
 } from "../api";
+import { nearEnd } from "../grade";
 import { SESSION_INTRO, START_BUTTON } from "../ui";
 import { SentenceBoard, type Phase } from "./practice";
 
@@ -118,13 +119,12 @@ export function usePunctuation(
     setCurrent(e.target.value);
   }
 
-  /** The same gate as Practice: Enter only once you've reached the end of the
-   *  sentence, by length rather than correctness. */
+  /** Enter ends the sentence once you're near the end of it, by length rather
+   *  than correctness: a mark you left out is a miss to grade. */
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key !== "Enter") return;
     e.preventDefault();
-    if (current.length < drills[index].sentence.length) return;
-    nextSentence();
+    if (nearEnd(current, drills[index].sentence)) nextSentence();
   }
 
   return {

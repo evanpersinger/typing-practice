@@ -17,3 +17,11 @@ export function reachedEnd(typed: string, sentence: string): boolean {
     typed.length >= sentence.length && typed.slice(-1) === sentence.slice(-1)
   );
 }
+
+/** Whether Enter can end the sentence: you've typed at least three quarters of
+ *  it. Short of the full length, because leaving out a letter or a mark is a
+ *  mistake to grade, not a reason to be stuck. Not any length, so an early
+ *  Enter doesn't turn the rest of the sentence into misses. */
+export function nearEnd(typed: string, sentence: string): boolean {
+  return typed.trim().length >= sentence.length * 0.75;
+}
