@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { setProfile, type Profile } from "./api";
 import { FreeType, useFreeType } from "./sections/freeType";
 import { Models, useModels } from "./sections/models";
@@ -39,6 +39,9 @@ const END_BUTTON =
   "absolute right-10 bottom-7 cursor-pointer rounded-lg border border-white " +
   "px-8 py-3.5 text-[1.4rem] text-white no-underline hover:bg-white/8";
 
+// How long after typing Enter and Space won't start a new session.
+const STRAY_KEY_MS = 500;
+
 export default function App() {
   // Null until you've picked one, which is the whole point: there's no default
   // to fall through, so nothing can be read or written before you've said which
@@ -60,6 +63,9 @@ export default function App() {
   const words = useWords(setError, stats.refresh);
   const progress = useProgress(setError);
   const models = useModels(setError);
+  // When you last pressed a key in a text field, so a leftover one can't start
+  // a new session.
+  const lastTypedAt = useRef(0);
 
   function chooseProfile(next: Profile) {
     setProfile(next); // every request from here on carries this profile
@@ -230,9 +236,12 @@ export default function App() {
         }
         return;
       }
-      if (endTyping) return;
       const el = e.target as HTMLElement | null;
-      if (el && el.closest("input, textarea, select, [contenteditable]")) return;
+      if (el && el.closest("input, textarea, select, [contenteditable]")) {
+        lastTypedAt.current = Date.now();
+        return;
+      }
+      if (endTyping) return;
       const tabs = [
         openPractice,
         openFreeType,
@@ -260,7 +269,10 @@ export default function App() {
                 : null;
         if (start) {
           e.preventDefault();
-          void start();
+          // A held key, or one typed out of habit after the last sentence
+          const stray =
+            e.repeat || Date.now() - lastTypedAt.current < STRAY_KEY_MS;
+          if (!stray) void start();
         }
       }
     }
