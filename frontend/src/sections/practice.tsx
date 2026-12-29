@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from "react";
 import { fetchDrills, submitResults, type Drill } from "../api";
-import { reachedEnd } from "../grade";
+import { nearEnd, reachedEnd } from "../grade";
 import {
   FREE_CARET,
   FREE_MISS,
@@ -322,6 +322,14 @@ export function usePractice(
     }
   }
 
+  /** The way out when you left a letter out: too short to end on its own, so
+   *  Enter ends it, and what's missing gets graded. */
+  function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    if (nearEnd(current, drills[index].sentence)) nextSentence(current);
+  }
+
   return {
     phase,
     drills,
@@ -334,6 +342,7 @@ export function usePractice(
     reset,
     stopClock,
     handleChange,
+    handleKeyDown,
   };
 }
 
@@ -348,7 +357,16 @@ export function Practice({
   state: PracticeState;
   error: string | null;
 }) {
-  const { phase, drills, index, current, inputRef, start, handleChange } = state;
+  const {
+    phase,
+    drills,
+    index,
+    current,
+    inputRef,
+    start,
+    handleChange,
+    handleKeyDown,
+  } = state;
 
   return (
     <>
@@ -366,8 +384,9 @@ export function Practice({
               </button>
               <p className={`${SESSION_INTRO} w-0 min-w-full`}>
                 These sentences include the words you need to practice. Type
-                one sentence at a time. Your results are saved when the session
-                ends, and the stats tab has them.
+                one sentence at a time. If you leave something out, press Enter
+                to move on. Your results are saved when the session ends, and
+                the stats tab has them.
               </p>
             </div>
             <div className="flex flex-col">
@@ -403,6 +422,7 @@ export function Practice({
             typed={current}
             inputRef={inputRef}
             onChange={handleChange}
+            onKeyDown={handleKeyDown}
           />
           {error && <p className="mt-4 text-[#ff7a70]">{error}</p>}
         </>
