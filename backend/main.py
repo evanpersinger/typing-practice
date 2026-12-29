@@ -327,6 +327,8 @@ MARK_NAMES = {
     '"': "quotation mark",
     "?": "question mark",
     "!": "exclamation mark",
+    "(": "parenthesis",
+    ")": "parenthesis",
 }
 
 
@@ -406,6 +408,7 @@ MASTERY_MARKS = [
     "hyphen",
     "colon",
     "semicolon",
+    "parenthesis",
     "capital",
 ]
 

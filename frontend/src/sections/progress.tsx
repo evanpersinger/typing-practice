@@ -36,6 +36,10 @@ const MARKS: Partial<Record<string, { title: string; about: string }>> = {
     title: "Semicolons",
     about: "Join two complete sentences that belong together.",
   },
+  parenthesis: {
+    title: "Parentheses",
+    about: "Wrap extra information the sentence works without.",
+  },
   capital: {
     title: "Capital letters",
     about: "Start a sentence and a name, like a person or a place.",
