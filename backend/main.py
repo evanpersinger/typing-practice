@@ -314,24 +314,6 @@ def repeated_typos() -> list[dict]:
     ]
 
 
-# What a punctuation miss gets filed under. Names rather than the characters
-# themselves, so the stats tab can say "comma" instead of ",". A mark that isn't
-# listed is filed under its own character.
-MARK_NAMES = {
-    ".": "period",
-    ",": "comma",
-    ";": "semicolon",
-    ":": "colon",
-    "-": "hyphen",
-    "'": "apostrophe",
-    '"': "quotation mark",
-    "?": "question mark",
-    "!": "exclamation mark",
-    "(": "parenthesis",
-    ")": "parenthesis",
-}
-
-
 def _slot_name(char: str) -> str | None:
     """What this character counts as: "space", a mark name, or None for a letter
     or digit, which this mode doesn't grade."""
@@ -339,7 +321,7 @@ def _slot_name(char: str) -> str | None:
         return "space"
     if char.isalnum():
         return None
-    return MARK_NAMES.get(char, char)
+    return agent.MARK_NAMES.get(char, char)
 
 
 def _classify_pair(expected: str, typed: str) -> list[tuple[str, str]]:

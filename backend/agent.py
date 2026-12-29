@@ -406,14 +406,31 @@ def generate_word_drills(word: str, count: int = 10) -> GeneratedDrills:
 
 # punctuation practice
 
+# What a punctuation miss gets filed under. Names rather than the characters
+# themselves, so the stats tab can say "comma" instead of ",". A mark that isn't
+# listed is filed under its own character.
+MARK_NAMES = {
+    ".": "period",
+    ",": "comma",
+    ";": "semicolon",
+    ":": "colon",
+    "-": "hyphen",
+    "'": "apostrophe",
+    '"': "quotation mark",
+    "?": "question mark",
+    "!": "exclamation mark",
+    "(": "parenthesis",
+    ")": "parenthesis",
+}
+
 # One feature per sentence, on purpose: you're learning where a semicolon goes,
 # not juggling four rules at once. The capital that opens a sentence and the
 # mark that closes it are the baseline every sentence has, so neither counts as
 # a feature. Question and exclamation marks are the exception, since there the
 # closing mark is the thing being practiced.
 #
-# Each feature is filed under the mark the grader reports it as (MARK_NAMES in
-# main.py), which is how a mark you keep missing finds its sentences.
+# Each feature is filed under the mark the grader reports it as (MARK_NAMES),
+# which is how a mark you keep missing finds its sentences.
 PUNCTUATION_FEATURES: list[tuple[str, str]] = [
     ("comma", "a comma separating items in a list"),
     ("comma", "a comma after an introductory clause"),
@@ -429,6 +446,7 @@ PUNCTUATION_FEATURES: list[tuple[str, str]] = [
     ("exclamation mark", "an exclamation mark"),
     ("capital", "a capitalized proper noun in the middle of the sentence"),
 ]
+_FEATURE_MARKS = {feature: mark for mark, feature in PUNCTUATION_FEATURES}
 
 
 class PunctuationDrill(BaseModel):
@@ -454,7 +472,7 @@ _RULE_BREAKS = [
 ]
 
 
-def _punctuation_problem(sentence: str) -> str | None:
+def _punctuation_problem(sentence: str, feature: str) -> str | None:
     """Why a punctuation sentence breaks the prompt's rules, or None if it doesn't."""
     if not sentence:
         return "it is empty"
@@ -465,6 +483,12 @@ def _punctuation_problem(sentence: str) -> str | None:
     for pattern, problem in _RULE_BREAKS:
         if pattern.search(sentence):
             return problem
+    marks = {MARK_NAMES.get(char) for char in sentence}
+    if any(char.isupper() for char in sentence[1:]):  # past the opening capital
+        marks.add("capital")
+    mark = _FEATURE_MARKS.get(feature)
+    if mark and mark not in marks:
+        return f"it has no {mark} to practice"
     return None
 
 
@@ -481,7 +505,7 @@ def _usable_punctuation_drills(
     seen: set[str] = set()
     for drill in drills:
         sentence = drill.sentence.strip()
-        problem = _punctuation_problem(sentence)
+        problem = _punctuation_problem(sentence, drill.feature)
         if problem is None and sentence in seen:
             problem = "it repeats an earlier sentence"
         if problem:
@@ -533,7 +557,15 @@ def generate_punctuation_drills(
     )
     with _logged_call("punctuation", features) as call:
         generated = _parse(prompt, 1000, GeneratedPunctuationDrills)
-        drills = _usable_punctuation_drills(generated.drills, len(features))
+        drills = generated.drills
+        # The local model rewords the labels but keeps the order, so with none
+        # missing, a sentence's position says which feature it was written for.
+        if len(drills) == len(features):
+            drills = [
+                drill.model_copy(update={"feature": feature})
+                for drill, feature in zip(drills, features)
+            ]
+        drills = _usable_punctuation_drills(drills, len(features))
         call.update(raw=generated.drills, kept=drills)
         if not drills:
             raise RuntimeError(NO_USABLE_SENTENCES)

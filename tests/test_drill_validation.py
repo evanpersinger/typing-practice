@@ -186,6 +186,23 @@ def test_a_sentence_that_breaks_the_prompt_rules_is_dropped(sentence: str) -> No
     assert _usable_punctuation_drills([punct(sentence)], 9) == []
 
 
+def test_a_sentence_without_its_mark_is_dropped_even_when_mislabeled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Both apostrophe features, under labels the local model made up
+    returned = [
+        PunctuationDrill(sentence="It is going to rain soon.", feature="contraction"),
+        PunctuationDrill(sentence="The dog's tail wagged.", feature="possessive"),
+    ]
+    monkeypatch.setattr(
+        agent, "_parse", lambda *args: GeneratedPunctuationDrills(drills=returned)
+    )
+
+    kept = agent.generate_punctuation_drills(["apostrophe"], count=2).drills
+
+    assert [d.sentence for d in kept] == ["The dog's tail wagged."]
+
+
 def test_stray_whitespace_around_a_sentence_is_trimmed_not_dropped() -> None:
     result = _usable_punctuation_drills([punct("  We drove home. ")], 9)
 
