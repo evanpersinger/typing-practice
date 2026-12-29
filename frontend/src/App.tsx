@@ -68,8 +68,8 @@ export default function App() {
     setError(null);
     stats.reset();
     progress.reset();
-    practice.reset();
-    punctuation.reset();
+    practice.abandon();
+    punctuation.abandon();
     freeType.reset();
   }
 
@@ -81,8 +81,8 @@ export default function App() {
     setError(null);
     stats.reset();
     progress.reset();
-    practice.reset();
-    punctuation.reset();
+    practice.abandon();
+    punctuation.abandon();
     freeType.reset();
   }
 

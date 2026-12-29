@@ -339,7 +339,6 @@ export function usePractice(
     start,
     end,
     abandon,
-    reset,
     stopClock,
     handleChange,
     handleKeyDown,

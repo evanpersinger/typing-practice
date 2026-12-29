@@ -136,7 +136,6 @@ export function usePunctuation(
     start,
     end,
     abandon,
-    reset,
     handleChange,
     handleKeyDown,
   };
