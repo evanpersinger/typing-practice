@@ -108,10 +108,9 @@ export function usePunctuation(
     updatedTyped[index] = current;
     setTyped(updatedTyped);
     setCurrent("");
+    setIndex(index + 1); // on the last one too, same as Practice
     if (index + 1 >= drills.length) {
       void finish(updatedTyped, drills.length);
-    } else {
-      setIndex(index + 1);
     }
   }
 
@@ -158,6 +157,7 @@ export function Punctuation({
     current,
     inputRef,
     start,
+    end,
     handleChange,
     handleKeyDown,
   } = state;
@@ -195,6 +195,16 @@ export function Punctuation({
             onChange={handleChange}
             onKeyDown={handleKeyDown}
           />
+          {error && <p className="mt-4 text-[#ff7a70]">{error}</p>}
+        </>
+      )}
+
+      {/* Past the last sentence and still here: the submit failed. */}
+      {phase === "typing" && !drills[index] && (
+        <>
+          <button className={START_BUTTON} onClick={end}>
+            Try again
+          </button>
           {error && <p className="mt-4 text-[#ff7a70]">{error}</p>}
         </>
       )}

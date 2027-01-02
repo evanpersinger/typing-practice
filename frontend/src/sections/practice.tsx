@@ -299,10 +299,10 @@ export function usePractice(
     resetClock();
 
     setCurrent("");
+    // On the last one too, so if the submit fails `end` still counts it
+    setIndex(index + 1);
     if (index + 1 >= drills.length) {
       void finish(updatedTyped, updatedDurations, drills.length);
-    } else {
-      setIndex(index + 1);
     }
   }
 
@@ -363,6 +363,7 @@ export function Practice({
     current,
     inputRef,
     start,
+    end,
     handleChange,
     handleKeyDown,
   } = state;
@@ -423,6 +424,16 @@ export function Practice({
             onChange={handleChange}
             onKeyDown={handleKeyDown}
           />
+          {error && <p className="mt-4 text-[#ff7a70]">{error}</p>}
+        </>
+      )}
+
+      {/* Past the last sentence and still here: the submit failed. */}
+      {phase === "typing" && !drills[index] && (
+        <>
+          <button className={START_BUTTON} onClick={end}>
+            Try again
+          </button>
           {error && <p className="mt-4 text-[#ff7a70]">{error}</p>}
         </>
       )}
