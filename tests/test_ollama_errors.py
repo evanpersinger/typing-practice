@@ -29,6 +29,19 @@ def local_provider(monkeypatch):
     monkeypatch.setattr(agent, "active", agent.ActiveModel("local", "qwen3.5:4b"))
 
 
+@pytest.mark.parametrize(
+    ("host", "url"),
+    [
+        ("", "http://localhost:11434"),  # not set
+        ("127.0.0.1:11434", "http://127.0.0.1:11434"),
+        ("0.0.0.0", "http://0.0.0.0:11434"),
+        ("https://ollama.example.com", "https://ollama.example.com"),  # a full URL is left alone
+    ],
+)
+def test_ollama_host_works_the_way_ollama_writes_it(host: str, url: str) -> None:
+    assert agent._ollama_url(host) == url
+
+
 def test_server_down_says_to_start_ollama(monkeypatch, local_provider) -> None:
     def refuse(*args, **kwargs):
         raise requests.exceptions.ConnectionError("connection refused")

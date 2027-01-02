@@ -59,9 +59,19 @@ KEY_VARS = {
     "openai": "OPENAI_API_KEY",
 }
 
+
+def _ollama_url(host: str) -> str:
+    """OLLAMA_HOST as a URL. Ollama reads the same variable, and its own form
+    has no scheme and can leave out the port: 127.0.0.1:11434, or 0.0.0.0."""
+    if "://" in host:
+        return host
+    url = f"http://{host or 'localhost'}"
+    return url if re.search(r":\d+$", url) else f"{url}:11434"
+
+
 # Where the local Ollama daemon listens, and which pulled model to ask it for.
 # Override either in .env if your setup differs.
-OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+OLLAMA_HOST = _ollama_url(os.getenv("OLLAMA_HOST", ""))
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 
 # A pulled model with one of these in its name stays off the Models tab, since it
