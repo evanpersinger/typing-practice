@@ -100,12 +100,7 @@ export function useProgress(setError: (message: string | null) => void) {
     }
   }
 
-  function reset() {
-    setData(null);
-    setView("punctuation");
-  }
-
-  return { data, view, setView, open, reset };
+  return { data, view, setView, open };
 }
 
 type ProgressState = ReturnType<typeof useProgress>;

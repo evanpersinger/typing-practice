@@ -359,14 +359,6 @@ export function useStats(setError: (message: string | null) => void) {
     }
   }
 
-  function reset() {
-    setData(null);
-    setSessions(null);
-    setProgress(null);
-    setSelectedId("");
-    setDetail(null);
-  }
-
   return {
     data,
     sessions,
@@ -376,7 +368,6 @@ export function useStats(setError: (message: string | null) => void) {
     refresh,
     open,
     selectSession,
-    reset,
   };
 }
 
