@@ -25,6 +25,8 @@ describe("reachedEnd", () => {
     ["Keeep it", "Keep it.", false], // long enough, but not on the last character
     ["Keep it,", "Keep it.", false], // wrong final character
     ["Mrs.", "Mrs. Smith left.", false], // a mid-sentence period is not the end
+    ["A greatt succes", "A great success", false], // long enough, but only one of the two s's
+    ["A greatt success", "A great success", true],
   ])("typed %j against %j is %s", (typed, sentence, expected) => {
     expect(reachedEnd(typed, sentence)).toBe(expected);
   });

@@ -13,9 +13,9 @@ export function stripMarks(word: string): string {
  *  character is what keeps one extra letter earlier on from ending it a
  *  character short. */
 export function reachedEnd(typed: string, sentence: string): boolean {
-  return (
-    typed.length >= sentence.length && typed.slice(-1) === sentence.slice(-1)
-  );
+  // All of a double letter: one s of "success" would end it a letter early
+  const ending = sentence.match(/(.)\1*$/)?.[0] ?? "";
+  return typed.length >= sentence.length && typed.endsWith(ending);
 }
 
 /** Whether Enter can end the sentence: you've typed at least three quarters of
