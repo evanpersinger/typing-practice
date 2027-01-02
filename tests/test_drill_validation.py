@@ -16,6 +16,9 @@ from backend.main import app, fallback_drills
 from backend.test_agent import PUNCTUATION_DRILLS
 
 
+ASKED = ["separate", "receive", "vector", "scalar"]
+
+
 def drill(sentence: str, *targets: str) -> Drill:
     return Drill(sentence=sentence, target_words=list(targets))
 
@@ -27,13 +30,21 @@ def punct(sentence: str) -> PunctuationDrill:
 def test_a_good_drill_is_kept() -> None:
     good = drill("Keep the two files separate.", "separate")
 
-    assert _usable_drills([good], 9) == [good]
+    assert _usable_drills([good], ASKED, 9) == [good]
 
 
 def test_case_and_punctuation_around_a_target_do_not_matter() -> None:
     good = drill("Separate, please.", "separate")
 
-    assert _usable_drills([good], 9) == [good]
+    assert _usable_drills([good], ASKED, 9) == [good]
+
+
+def test_targets_are_the_asked_words_in_the_sentence_not_the_models_list() -> None:
+    sentence = "We ate dinner at separate vector tables."
+
+    result = _usable_drills([drill(sentence, "dinner", "separate")], ASKED, 9)
+
+    assert result == [drill(sentence, "separate", "vector")]
 
 
 @pytest.mark.parametrize(
@@ -44,6 +55,7 @@ def test_case_and_punctuation_around_a_target_do_not_matter() -> None:
         drill("Keep the files apart.", "separate"),  # not in the sentence at all
         drill("A vector is not a variable.", "vector", "scalar"),  # one of two missing
         drill("Nothing to grade here."),  # no targets
+        drill("We ate dinner outside today.", "dinner", "today"),  # none were asked for
         drill("Nothing to grade — here.", ""),  # an empty target
         drill("We don\u2019t need to separate them.", "separate"),  # a curly apostrophe can't be typed
         drill("The caf\u00e9 has separate rooms.", "separate"),  # an accented letter
@@ -51,7 +63,7 @@ def test_case_and_punctuation_around_a_target_do_not_matter() -> None:
     ],
 )
 def test_a_drill_the_grader_could_not_use_is_dropped(bad: Drill) -> None:
-    assert _usable_drills([bad], 9) == []
+    assert _usable_drills([bad], ASKED, 9) == []
 
 
 @pytest.mark.parametrize(
@@ -64,7 +76,7 @@ def test_a_drill_the_grader_could_not_use_is_dropped(bad: Drill) -> None:
     ],
 )
 def test_stray_whitespace_in_a_drill_is_cleaned_up(sentence: str) -> None:
-    result = _usable_drills([drill(sentence, "separate")], 9)
+    result = _usable_drills([drill(sentence, "separate")], ASKED, 9)
 
     assert result == [drill("Keep them separate.", "separate")]
 
@@ -73,17 +85,17 @@ def test_a_repeated_sentence_is_dropped_and_the_first_kept() -> None:
     first = drill("Keep the two files separate.", "separate")
     repeat = drill("keep the two files separate.", "separate")
 
-    assert _usable_drills([first, repeat], 9) == [first]
+    assert _usable_drills([first, repeat], ASKED, 9) == [first]
 
 
 def test_extra_drills_are_trimmed_to_the_count() -> None:
     drills = [drill(f"Word number {n} is separate.", "separate") for n in range(5)]
 
-    assert _usable_drills(drills, 3) == drills[:3]
+    assert _usable_drills(drills, ASKED, 3) == drills[:3]
 
 
 def test_bad_drills_are_logged_with_the_reason(caplog: pytest.LogCaptureFixture) -> None:
-    _usable_drills([drill("Please keep the files seperate.", "separate")], 9)
+    _usable_drills([drill("Please keep the files seperate.", "separate")], ASKED, 9)
 
     assert "a target word is not in the sentence" in caplog.text
     assert "seperate" in caplog.text

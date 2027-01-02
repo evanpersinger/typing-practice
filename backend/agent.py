@@ -315,12 +315,14 @@ def normalize(raw: str) -> str:
     return strip_marks(raw).lower()
 
 
-def _usable_drills(drills: list[Drill], count: int) -> list[Drill]:
+def _usable_drills(drills: list[Drill], asked: list[str], count: int) -> list[Drill]:
     """Keep the drills the app can actually use, and say why the rest went.
 
     Nothing the model returns is trusted. A target word missing from its sentence
     means the drill grades nothing, and it usually means the model wrote the word
     wrong or in another form, which is worse: the sentence would teach it.
+    The targets kept are the `asked` words in the sentence, not the model's own
+    list, since every target graded joins the weak list.
     Whether a drill was good enough to keep isn't something to retry for, so
     this only filters. Stray whitespace is cleaned up rather than dropped: the
     typing box can't hold a line break, so a sentence with one can't be finished.
@@ -330,20 +332,18 @@ def _usable_drills(drills: list[Drill], count: int) -> list[Drill]:
     for drill in drills:
         sentence = " ".join(drill.sentence.split())
         in_sentence = {normalize(token) for token in sentence.split()}
-        targets = [normalize(target) for target in drill.target_words]
+        targets = [word for word in asked if normalize(word) in in_sentence]
         if not sentence.isascii():
             reason = "it has a character a keyboard can't type"
-        elif not targets:
-            reason = "it has no target words"
-        elif "" in targets:
-            reason = "it has an empty target word"
-        elif not all(target in in_sentence for target in targets):
+        elif not all(normalize(word) in in_sentence for word in drill.target_words):
             reason = "a target word is not in the sentence"
+        elif not targets:
+            reason = "it has none of the words asked for"
         elif sentence.lower() in seen:
             reason = "it repeats an earlier sentence"
         else:
             seen.add(sentence.lower())
-            kept.append(drill.model_copy(update={"sentence": sentence}))
+            kept.append(Drill(sentence=sentence, target_words=targets))
             continue
         logger.warning("dropped a practice sentence, %s: %r", reason, drill.sentence)
     return kept[:count]
@@ -360,7 +360,7 @@ def _practice_call(kind: str, words: list[str], prompt: str, count: int) -> Gene
     """One model call for practice sentences: parse, keep the usable ones, log it."""
     with _logged_call(kind, words) as call:
         generated = _parse(prompt, 1000, GeneratedDrills)
-        drills = _usable_drills(generated.drills, count)
+        drills = _usable_drills(generated.drills, words, count)
         call.update(raw=generated.drills, kept=drills)
         if not drills:
             raise RuntimeError(NO_USABLE_SENTENCES)
