@@ -1,6 +1,6 @@
 import { scaleLinear, scalePoint } from "d3-scale";
 import { line } from "d3-shape";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   fetchProgress,
   fetchSessionDetail,
@@ -318,6 +318,8 @@ export function useStats(setError: (message: string | null) => void) {
   const [progress, setProgress] = useState<DayProgress[] | null>(null);
   const [selectedId, setSelectedId] = useState<number | "">("");
   const [detail, setDetail] = useState<SessionDetail | null>(null);
+  // The session picked last, so a slower response for an earlier one is ignored
+  const latestId = useRef<number | "">("");
 
   /** Just the word list and the totals. What the Words tab needs, and what a
    *  newly added word has to land in. */
@@ -347,14 +349,21 @@ export function useStats(setError: (message: string | null) => void) {
 
   /** Pull up one past session's recap. Clears the old one first so switching
    *  sessions never shows stale data under the newly picked date while the
-   *  fetch is still in flight. */
+   *  fetch is still in flight. A failed load goes back to no session picked:
+   *  the dropdown does nothing when you pick what it already shows, so you
+   *  couldn't try the same one again. */
   async function selectSession(id: number | "") {
+    latestId.current = id;
     setSelectedId(id);
     setDetail(null);
+    setError(null);
     if (id === "") return;
     try {
-      setDetail(await fetchSessionDetail(id));
+      const loaded = await fetchSessionDetail(id);
+      if (latestId.current === id) setDetail(loaded);
     } catch (e) {
+      if (latestId.current !== id) return;
+      setSelectedId("");
       setError(e instanceof Error ? e.message : "Could not load that session.");
     }
   }
