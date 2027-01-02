@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { setProfile, type Profile } from "./api";
+import type { Profile } from "./api";
 import { FreeType, useFreeType } from "./sections/freeType";
 import { Models, useModels } from "./sections/models";
 import { Practice, usePractice } from "./sections/practice";
@@ -42,11 +42,15 @@ const END_BUTTON =
 // How long after typing Enter and Space won't start a new session.
 const STRAY_KEY_MS = 500;
 
-export default function App() {
-  // Null until you've picked one, which is the whole point: there's no default
-  // to fall through, so nothing can be read or written before you've said which
-  // world you're in.
-  const [profile, setActiveProfile] = useState<Profile | null>(null);
+/** The whole app for one profile. ProfilePicker mounts it once you've picked
+ *  and drops it when you switch, so nothing here outlives its profile. */
+export function App({
+  profile,
+  switchProfile,
+}: {
+  profile: Profile;
+  switchProfile: () => void;
+}) {
   const [tab, setTab] = useState<Tab>("practice");
   const [error, setError] = useState<string | null>(null);
   // Free Type keeps its own state in its own file. Called here rather than
@@ -66,31 +70,6 @@ export default function App() {
   // When you last pressed a key in a text field, so a leftover one can't start
   // a new session.
   const lastTypedAt = useRef(0);
-
-  function chooseProfile(next: Profile) {
-    setProfile(next); // every request from here on carries this profile
-    setActiveProfile(next);
-    setTab("practice");
-    setError(null);
-    stats.reset();
-    progress.reset();
-    practice.abandon();
-    punctuation.abandon();
-    freeType.reset();
-  }
-
-  /** Back to the picker. Stats and session state are dropped on the way out, or
-   *  you'd be looking at one profile's numbers while typing into another's. */
-  function switchProfile() {
-    setActiveProfile(null);
-    setTab("practice");
-    setError(null);
-    stats.reset();
-    progress.reset();
-    practice.abandon();
-    punctuation.abandon();
-    freeType.reset();
-  }
 
   /** Called on every tab switch, before the tab actually changes. A session
    *  you're mid-typing when you wander off gets thrown away rather than
@@ -226,7 +205,6 @@ export default function App() {
   // button, which they would otherwise press a second time. Re-bound every
   // render rather than memoised: the handlers close over this render's state.
   useEffect(() => {
-    if (profile === null) return;
     function onKey(e: KeyboardEvent) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "Escape") {
@@ -279,33 +257,6 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-
-  if (profile === null) {
-    return (
-      // pt-15 stands in for the tab bar this screen doesn't have, so the
-      // buttons stay centred where they were when the bar was out of the flow.
-      <div className="m-auto w-full max-w-[1200px] pt-15">
-        {/* The one screen where the buttons are the whole page, so they get to
-            be real boxes rather than the text links used everywhere else. A
-            faint fill on hover rather than the usual fade, since fading a box
-            this size takes the label with it. */}
-        <div className="flex flex-wrap gap-6">
-          <button
-            onClick={() => chooseProfile("testing")}
-            className="flex-1 cursor-pointer rounded-xl border border-white px-6 py-[130px] text-[4.8rem] text-white no-underline hover:bg-white/8"
-          >
-            Testing
-          </button>
-          <button
-            onClick={() => chooseProfile("personal")}
-            className="flex-1 cursor-pointer rounded-xl border border-white px-6 py-[130px] text-[4.8rem] text-white no-underline hover:bg-white/8"
-          >
-            Personal
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <>
